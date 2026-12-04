@@ -1,0 +1,8 @@
+prototype
+supabase/.temp
+supabase/.branches
+**/.env
+**/.nuxt
+**/.output
+**/dist
+**/node_modules

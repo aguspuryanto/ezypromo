@@ -1,0 +1,106 @@
+export const PLATFORMS = ['facebook', 'instagram', 'olx', 'rumah123'] as const
+export type Platform = (typeof PLATFORMS)[number]
+
+/** Platform dengan API resmi yang didukung untuk autopublish. */
+export const API_PLATFORMS: readonly Platform[] = ['facebook', 'instagram']
+export const isApiPlatform = (p: Platform) => API_PLATFORMS.includes(p)
+
+export const PLATFORM_LABEL: Record<Platform, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  olx: 'OLX',
+  rumah123: 'Rumah123',
+}
+
+export const PLATFORM_LINK: Record<Platform, string> = {
+  facebook: 'https://www.facebook.com/',
+  instagram: 'https://www.instagram.com/',
+  olx: 'https://www.olx.co.id/',
+  rumah123: 'https://www.rumah123.com/',
+}
+
+export const CAMPAIGN_STATUSES = ['draft', 'active', 'paused', 'archived'] as const
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number]
+
+export const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
+  draft: 'Draf',
+  active: 'Aktif',
+  paused: 'Dijeda',
+  archived: 'Diarsipkan',
+}
+
+export const POST_STATUSES = [
+  'draft',
+  'scheduled',
+  'processing',
+  'manual_required',
+  'published',
+  'failed',
+  'cancelled',
+] as const
+export type PostStatus = (typeof POST_STATUSES)[number]
+
+export const POST_STATUS_LABEL: Record<PostStatus, string> = {
+  draft: 'Draf',
+  scheduled: 'Terjadwal',
+  processing: 'Diproses',
+  manual_required: 'Perlu posting',
+  published: 'Selesai',
+  failed: 'Gagal',
+  cancelled: 'Dibatalkan',
+}
+
+export interface Campaign {
+  id: string
+  owner_id: string
+  name: string
+  property_title: string
+  location: string | null
+  price_text: string | null
+  contact_text: string | null
+  description: string | null
+  highlights: string | null
+  hashtags: string | null
+  status: CampaignStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface MediaAsset {
+  id: string
+  campaign_id: string
+  storage_path: string
+  public_url: string
+  media_type: 'image' | 'video'
+  alt_text: string | null
+  sort_order: number
+  created_at: string
+}
+
+export interface ScheduledPost {
+  id: string
+  campaign_id: string
+  platform_account_id: string | null
+  platform: Platform
+  media_asset_id: string | null
+  caption: string
+  scheduled_at: string
+  status: PostStatus
+  attempts: number
+  external_post_id: string | null
+  published_at: string | null
+  last_error: string | null
+  created_at: string
+  campaigns?: { name: string }
+  media_assets?: { public_url: string } | null
+}
+
+export interface PlatformAccount {
+  id: string
+  platform: Platform
+  account_label: string | null
+  external_account_id: string | null
+  connection_mode: 'api' | 'manual'
+  status: 'not_connected' | 'connected' | 'expired' | 'error'
+  created_at: string
+}

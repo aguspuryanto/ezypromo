@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EzyPromo 30 — Property Campaign Manager</title>
+<style>
+:root{--navy:#10213b;--blue:#2563eb;--sky:#eaf2ff;--ink:#17243a;--muted:#718096;--line:#e6ebf2;--bg:#f5f7fb;--green:#138a5b;--amber:#b7791f;--red:#c24141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:650}
+.app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}.side{background:var(--navy);color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:25px}.brand{display:flex;gap:11px;align-items:center;padding:0 8px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4f9cff,#1d4ed8);display:grid;place-items:center;font-weight:900}.brand b{font-size:17px}.brand small{display:block;color:#aebbd0;font-size:11px}.nav{display:grid;gap:6px}.nav button{background:transparent;color:#c4d0e2;text-align:left;padding:12px;border-radius:9px;font-weight:550}.nav button.active,.nav button:hover{background:#203858;color:#fff}.side-note{margin-top:auto;background:#1b3455;padding:14px;border-radius:12px;color:#c5d4e8;font-size:12px}.main{min-width:0}.top{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px}.top small{color:var(--muted)}.user{background:#edf3ff;color:#234b91;padding:8px 12px;border-radius:20px;font-weight:700}.content{max-width:1400px;margin:auto;padding:28px 30px 50px}.heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:22px}.heading h1{margin:0;font-size:25px;letter-spacing:-.5px}.heading p{margin:5px 0 0;color:var(--muted)}.primary{background:var(--blue);color:#fff}.secondary{background:#edf2f8;color:#24364e}.outline{background:#fff;border:1px solid var(--line);color:#30435e}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px}.metric{font-size:27px;font-weight:800;margin-top:6px}.muted{color:var(--muted)}.label{font-size:12px;color:var(--muted);font-weight:650}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.panel h3{margin:0 0 14px;font-size:15px}.platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.platform{border:1px solid var(--line);border-radius:12px;padding:13px}.platform strong{display:block;margin:6px 0 2px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c4cbd5;margin-right:5px}.dot.ok{background:#18a66d}.dot.manual{background:#e2a33a}.bar{height:7px;border-radius:10px;background:#edf1f6;overflow:hidden;margin-top:10px}.bar span{display:block;height:100%;background:var(--blue);border-radius:10px}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf0f5;font-size:13px;vertical-align:middle}.table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}.pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;font-weight:700;background:#edf2f8;color:#52627a}.pill.scheduled{background:#eaf2ff;color:#2459ad}.pill.manual{background:#fff4dd;color:#94620d}.pill.done{background:#e5f7ee;color:#14754f}.pill.failed{background:#ffeded;color:#ae3535}.actions{display:flex;gap:7px;flex-wrap:wrap}.hidden{display:none!important}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:700;color:#52627a}.field input,.field select,.field textarea{width:100%;border:1px solid #dce3ed;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink)}textarea{min-height:90px;resize:vertical}.checks{display:flex;gap:12px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:6px;background:#f5f7fb;padding:9px 11px;border-radius:9px;font-weight:600}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{min-height:95px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px}.day .num{font-weight:800}.event{margin-top:6px;padding:5px;border-radius:6px;background:#eaf2ff;color:#2459ad;font-size:10px;overflow:hidden}.event.manual{background:#fff4dd;color:#94620d}.empty{padding:28px;text-align:center;color:var(--muted)}.notice{background:#fff8e8;border:1px solid #f3dfad;border-radius:12px;padding:13px;color:#795715;font-size:12px;margin-bottom:16px}.success{background:#eaf8f0;border:1px solid #c8ecd7;color:#176c47}.modalback{position:fixed;inset:0;background:#0c1a2d88;display:grid;place-items:center;padding:18px;z-index:10}.modal{background:#fff;border-radius:16px;width:min(680px,100%);max-height:90vh;overflow:auto;padding:22px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modalhead h2{margin:0}.close{background:#f0f3f7;padding:7px 10px}.preview{width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-top:10px}.footer{margin-top:20px;color:var(--muted);font-size:11px}
+@media(max-width:950px){.app{grid-template-columns:1fr}.side{padding:13px;gap:10px}.brand{padding:0}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.side-note{display:none}.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.platforms{grid-template-columns:repeat(2,1fr)}.content{padding:20px 14px}.top{padding:0 15px}}
+@media(max-width:560px){.heading{display:block}.heading button{margin-top:12px}.cards{gap:8px}.card{padding:13px}.metric{font-size:22px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.calendar{gap:3px}.day{min-height:75px;padding:4px}.table th:nth-child(3),.table td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo">E</div><div><b>EzyPromo 30</b><small>PROPERTY CAMPAIGN MANAGER</small></div></div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard">▦ &nbsp; Dashboard</button>
+    <button data-view="campaigns">▣ &nbsp; Kampanye</button>
+    <button data-view="calendar">▦ &nbsp; Kalender 30 Hari</button>
+    <button data-view="queue">◷ &nbsp; Antrean Publikasi</button>
+    <button data-view="settings">⚙ &nbsp; Integrasi Platform</button>
+  </nav>
+  <div class="side-note"><b>Mode MVP</b><br>Facebook/Instagram: siap untuk integrasi API setelah kredensial Meta tersedia.<br><br>OLX/Rumah123: checklist dan publikasi manual.</div>
+</aside>
+<main class="main">
+<header class="top"><div><b id="topTitle">Dashboard</b><br><small>Kelola promosi properti dari satu tempat</small></div><div class="user">Admin • EzyTekno</div></header>
+<div class="content">
+<section id="dashboard" class="view">
+  <div class="heading"><div><h1>Dashboard promosi</h1><p>Pantau materi dan jadwal publikasi 30 hari.</p></div><button class="primary" onclick="openCampaign()">＋ Buat kampanye</button></div>
+  <div class="cards">
+    <div class="card"><div class="label">TOTAL JADWAL</div><div class="metric" id="mTotal">0</div><div class="muted">item publikasi</div></div>
+    <div class="card"><div class="label">TERJADWAL</div><div class="metric" id="mScheduled">0</div><div class="muted">menunggu waktu tayang</div></div>
+    <div class="card"><div class="label">PERLU TINDAKAN</div><div class="metric" id="mManual">0</div><div class="muted">publikasi manual</div></div>
+    <div class="card"><div class="label">SUDAH SELESAI</div><div class="metric" id="mDone">0</div><div class="muted">ditandai selesai</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:16px"><h3>Status kanal</h3><div class="platforms">
+    <div class="platform"><span class="dot"></span><b>f</b><strong>Facebook</strong><small class="muted">API belum dihubungkan</small></div>
+    <div class="platform"><span class="dot"></span><b>◎</b><strong>Instagram</strong><small class="muted">API belum dihubungkan</small></div>
+    <div class="platform"><span class="dot manual"></span><b>OLX</b><strong>OLX</strong><small class="muted">Manual publishing</small></div>
+    <div class="platform"><span class="dot manual"></span><b>R123</b><strong>Rumah123</strong><small class="muted">Manual publishing</small></div>
+  </div></div>
+  <div class="layout">
+    <div class="panel"><h3>Publikasi berikutnya</h3><div id="nextList"></div></div>
+    <div class="panel"><h3>Ringkasan kampanye</h3><div id="campaignSummary"></div></div>
+  </div>
+</section>
+<section id="campaigns" class="view hidden">
+  <div class="heading"><div><h1>Kampanye</h1><p>Satu properti atau produk promosi dalam satu kampanye.</p></div><button class="primary" onclick="openCampaign()">＋ Buat kampanye</button></div>
+  <div class="panel"><div id="campaignList"></div></div>
+</section>
+<section id="calendar" class="view hidden">
+  <div class="heading"><div><h1>Kalender 30 hari</h1><p>Jadwal konten berdasarkan tanggal dan platform.</p></div><button class="outline" onclick="generateSchedule()">↻ Buat ulang jadwal 30 hari</button></div>
+  <div class="notice">Membuat ulang jadwal akan mengganti antrean yang belum selesai untuk kampanye aktif. Konten yang sudah ditandai selesai tetap dipertahankan.</div>
+  <div class="panel"><div id="calendarGrid"></div></div>
+</section>
+<section id="queue" class="view hidden">
+  <div class="heading"><div><h1>Antrean publikasi</h1><p>Salin caption, buka platform, lalu tandai setelah berhasil tayang.</p></div><button class="outline" onclick="exportCSV()">↓ Ekspor CSV</button></div>
+  <div class="panel"><div id="queueList"></div></div>
+</section>
+<section id="settings" class="view hidden">
+  <div class="heading"><div><h1>Integrasi platform</h1><p>Konfigurasi kanal dan metode publikasi.</p></div></div>
+  <div class="notice">Jangan tempel access token di halaman ini. Untuk produksi, simpan token Meta di server menggunakan secret/environment variables, bukan di browser.</div>
+  <div class="panel">
+    <h3>Facebook & Instagram — Meta Graph API</h3>
+    <p class="muted">Memerlukan Facebook Page, akun Instagram Professional yang terhubung, Meta App, Page access token, serta permission yang disetujui. Integrasi backend belum diaktifkan dalam prototype ini.</p>
+    <div class="actions"><span class="pill">Facebook: menunggu konfigurasi</span><span class="pill">Instagram: menunggu konfigurasi</span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <h3>OLX & Rumah123</h3>
+    <p class="muted">Gunakan antrean manual. Aplikasi menyiapkan materi, caption, dan pengingat; pengguna menyelesaikan posting di situs/aplikasi resmi.</p>
+    <div class="actions"><span class="pill manual">OLX: manual</span><span class="pill manual">Rumah123: manual</span></div>
+  </div>
+  <p class="footer">Prototype berjalan lokal di browser. Data disimpan di localStorage perangkat ini.</p>
+</section>
+</div></main></div>
+<div id="modalRoot"></div>
+<script>
+const KEY='ezypromo30_v1';
+const platforms=['Facebook','Instagram','OLX','Rumah123'];
+const links={Facebook:'https://www.facebook.com/',Instagram:'https://www.instagram.com/',OLX:'https://www.olx.co.id/',Rumah123:'https://www.rumah123.com/'};
+const seed={campaigns:[{id:'c1',name:'Tanah 15.000 m² + 2 Rumah — Menganti',property:'Tanah 15.000 m² SHM + 2 unit rumah 7×10',location:'Menganti, Gresik, Jawa Timur',price:'Rp2.300.000.000',contact:'Agus (DRCX) • 082244492100',description:'Tanah seluas 15.000 m² dengan sertifikat SHM di Menganti, Gresik. Akses mudah, cocok untuk investasi jangka panjang, pengembangan perumahan, kawasan industri, maupun komersial.',active:true,created:new Date().toISOString()}],posts:[]};
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed}catch(e){return seed}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dateISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})}
+function statusLabel(s){return ({scheduled:'Terjadwal',manual:'Perlu posting',done:'Selesai',failed:'Gagal'})[s]||s}
+function postCaption(c,day,platform){
+ const hooks=['Peluang properti di Menganti, Gresik.','Sedang mencari aset tanah untuk investasi?','Kesempatan pengembangan properti di kawasan Menganti.','Pertimbangkan lahan luas untuk rencana bisnis Anda.','Cari lokasi untuk pengembangan perumahan atau komersial?'];
+ const angle=hooks[(day-1)%hooks.length];
+ const base=`${angle}\\n\\n${c.property}.\\n📍 ${c.location}\\n📐 Luas tanah 15.000 m² • Sertifikat SHM\\n🏠 Termasuk 2 unit rumah ukuran 7×10\\n💰 ${c.price}\\n\\n${c.description}\\n\\nHubungi ${c.contact} untuk informasi dan jadwal survei.`;
+ const tags='\\n\\n#PropertiGresik #TanahMenganti #InvestasiProperti #TanahDijual';
+ return platform==='OLX'||platform==='Rumah123'?`${c.property} — ${c.location}\\n${c.description}\\nHarga: ${c.price}\\nHubungi: ${c.contact}`:`${base}${tags}`;
+}
+function generateSchedule(){
+ const c=db.campaigns.find(x=>x.active)||db.campaigns[0];if(!c){alert('Buat kampanye terlebih dahulu.');return}
+ if(!confirm('Buat jadwal promosi 30 hari untuk kampanye aktif? Jadwal yang belum selesai akan diganti.'))return;
+ db.posts=db.posts.filter(p=>p.status==='done');
+ const start=new Date();start.setHours(0,0,0,0);
+ const times=['09:00','12:30','19:00'];
+ for(let i=0;i<30;i++){
+   const d=new Date(start);d.setDate(start.getDate()+i);
+   const day=i+1;
+   // Daily posting rotates channels; 4 channels over a 4-day cycle, then varied platform mix.
+   const selected= day%4===1?['Facebook','Instagram']:day%4===2?['OLX']:day%4===3?['Facebook','Rumah123']:['Instagram'];
+   selected.forEach((pl,j)=>{
+     db.posts.push({id:'p'+Date.now()+Math.random().toString(16).slice(2),campaignId:c.id,date:dateISO(d),time:times[(day+j)%3],platform:pl,caption:postCaption(c,day,pl),status:(pl==='Facebook'||pl==='Instagram')?'scheduled':'manual',doneAt:null});
+   });
+ }
+ save();showView('calendar');alert('Jadwal 30 hari berhasil dibuat. Periksa kalender dan antrean publikasi.');
+}
+function renderAll(){renderDashboard();renderCampaigns();renderCalendar();renderQueue()}
+function renderDashboard(){
+ const p=db.posts;document.getElementById('mTotal').textContent=p.length;document.getElementById('mScheduled').textContent=p.filter(x=>x.status==='scheduled').length;document.getElementById('mManual').textContent=p.filter(x=>x.status==='manual').length;document.getElementById('mDone').textContent=p.filter(x=>x.status==='done').length;
+ const sorted=[...p].filter(x=>x.status!=='done').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,6);
+ document.getElementById('nextList').innerHTML=sorted.length?`<table class="table"><tr><th>Waktu</th><th>Platform</th><th>Status</th></tr>${sorted.map(x=>`<tr><td>${fmt(x.date)}<br><small>${x.time}</small></td><td>${esc(x.platform)}</td><td><span class="pill ${x.status}">${statusLabel(x.status)}</span></td></tr>`).join('')}</table>`:'<div class="empty">Belum ada jadwal. Buat kampanye dan generate jadwal 30 hari.</div>';
+ document.getElementById('campaignSummary').innerHTML=db.campaigns.length?db.campaigns.map(c=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b><div class="muted">${p.filter(x=>x.campaignId===c.id).length} jadwal • ${c.active?'Aktif':'Nonaktif'}</div></div>`).join(''):'<div class="empty">Belum ada kampanye.</div>';
+}
+function renderCampaigns(){
+ document.getElementById('campaignList').innerHTML=db.campaigns.length?`<table class="table"><tr><th>Nama kampanye</th><th>Harga</th><th>Status</th><th>Aksi</th></tr>${db.campaigns.map(c=>`<tr><td><b>${esc(c.name)}</b><br><small class="muted">${esc(c.location)}</small></td><td>${esc(c.price)}</td><td><span class="pill ${c.active?'done':''}">${c.active?'Aktif':'Nonaktif'}</span></td><td><div class="actions"><button class="outline" onclick="editCampaign('${c.id}')">Edit</button><button class="outline" onclick="activateCampaign('${c.id}')">Aktifkan</button></div></td></tr>`).join('')}</table>`:'<div class="empty">Belum ada kampanye.</div>';
+}
+function renderCalendar(){
+ const root=document.getElementById('calendarGrid');const today=new Date();today.setHours(0,0,0,0);const start=new Date(today);start.setDate(1);
+ const offset=start.getDay();const days=new Date(today);days.setDate(today.getDate()+29);
+ let html='<div class="calendar">'+['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<div class="label" style="padding:5px">${x}</div>`).join('');
+ for(let i=0;i<offset;i++)html+='<div></div>';
+ for(let d=new Date(start);d<=days;d.setDate(d.getDate()+1)){
+  const iso=dateISO(d),items=db.posts.filter(p=>p.date===iso);
+  html+=`<div class="day"><div class="num">${d.getDate()} ${d.toLocaleDateString('id-ID',{month:'short'})}</div>${items.slice(0,3).map(p=>`<div class="event ${p.status==='manual'?'manual':''}" title="${esc(p.platform)} ${esc(p.time)}">${esc(p.time)} ${esc(p.platform)}</div>`).join('')}${items.length>3?`<small>+${items.length-3} lainnya</small>`:''}</div>`;
+ }
+ root.innerHTML=html+'</div>';
+}
+function renderQueue(){
+ const p=[...db.posts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ document.getElementById('queueList').innerHTML=p.length?`<table class="table"><tr><th>Tanggal</th><th>Platform</th><th>Materi</th><th>Status</th><th>Aksi</th></tr>${p.map(x=>`<tr><td>${fmt(x.date)}<br><small>${x.time}</small></td><td>${esc(x.platform)}</td><td>${esc(x.caption.slice(0,72))}…</td><td><span class="pill ${x.status}">${statusLabel(x.status)}</span></td><td><div class="actions"><button class="outline" onclick="copyCaption('${x.id}')">Salin</button>${x.status!=='done'?`<button class="outline" onclick="openPlatform('${x.id}')">Buka</button><button class="primary" onclick="markDone('${x.id}')">Selesai</button>`:''}</div></td></tr>`).join('')}</table>`:'<div class="empty">Antrean kosong. Buat jadwal 30 hari dari halaman Kalender.</div>';
+}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));document.getElementById(v).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.getElementById('topTitle').textContent=({dashboard:'Dashboard',campaigns:'Kampanye',calendar:'Kalender 30 Hari',queue:'Antrean Publikasi',settings:'Integrasi Platform'})[v]}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+function openCampaign(id){
+ const c=id?db.campaigns.find(x=>x.id===id):{name:'',property:'',location:'',price:'',contact:'',description:'',active:true};
+ document.getElementById('modalRoot').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h2>${id?'Edit':'Buat'} kampanye</h2><button class="close" onclick="closeModal()">✕</button></div><form id="campaignForm" class="formgrid">
+ <div class="field full"><label>Nama kampanye</label><input name="name" required value="${esc(c.name)}" placeholder="Contoh: Tanah 15.000 m² Menganti"></div>
+ <div class="field"><label>Nama/jenis properti</label><input name="property" required value="${esc(c.property)}"></div>
+ <div class="field"><label>Lokasi</label><input name="location" required value="${esc(c.location)}"></div>
+ <div class="field"><label>Harga penawaran</label><input name="price" value="${esc(c.price)}"></div>
+ <div class="field"><label>Kontak</label><input name="contact" value="${esc(c.contact)}"></div>
+ <div class="field full"><label>Deskripsi promosi</label><textarea name="description">${esc(c.description)}</textarea></div>
+ <div class="field full"><button class="primary" type="submit">Simpan kampanye</button></div></form></div></div>`;
+ document.getElementById('campaignForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const data=Object.fromEntries(f.entries());if(id){Object.assign(db.campaigns.find(x=>x.id===id),data)}else{db.campaigns.forEach(x=>x.active=false);db.campaigns.push({id:'c'+Date.now(),...data,active:true,created:new Date().toISOString()})}closeModal();save()};
+}
+function editCampaign(id){openCampaign(id)}
+function activateCampaign(id){db.campaigns.forEach(c=>c.active=c.id===id);save()}
+function closeModal(){document.getElementById('modalRoot').innerHTML=''}
+function copyCaption(id){const p=db.posts.find(x=>x.id===id);navigator.clipboard.writeText(p.caption).then(()=>alert('Caption disalin.')).catch(()=>prompt('Salin caption berikut:',p.caption))}
+function openPlatform(id){const p=db.posts.find(x=>x.id===id);window.open(links[p.platform],'_blank','noopener')}
+function markDone(id){const p=db.posts.find(x=>x.id===id);p.status='done';p.doneAt=new Date().toISOString();save()}
+function exportCSV(){const rows=[['date','time','platform','status','caption'],...db.posts.map(p=>[p.date,p.time,p.platform,p.status,p.caption])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ezypromo30-queue.csv';a.click();URL.revokeObjectURL(a.href)}
+renderAll();
+</script>
+</body></html>

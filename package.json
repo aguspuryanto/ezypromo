@@ -1,0 +1,16 @@
+{
+  "name": "ezypromo30",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.21.0 || ^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @ezypromo/api --filter @ezypromo/web dev",
+    "dev:api": "pnpm --filter @ezypromo/api dev",
+    "dev:web": "pnpm --filter @ezypromo/web dev",
+    "worker": "pnpm --filter @ezypromo/api worker",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
