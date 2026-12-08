@@ -20,29 +20,28 @@ async function updatePost(id: string, patch: Partial<ScheduledPost>) {
   if (error) throw new Error(`Gagal memperbarui posting ${id}: ${error.message}`)
 }
 
-/** Cari akun API terhubung untuk posting ini (akun di jadwal, atau akun default pemilik kampanye). */
-async function resolveAccount(post: ScheduledPost) {
+/** Cari semua akun API terhubung untuk posting ini (akun spesifik di jadwal, atau semua akun terhubung pemilik kampanye). */
+async function resolveAccounts(post: ScheduledPost) {
   if (post.platform_account_id) {
     const { data } = await supabase
       .from('platform_accounts')
       .select('id, external_account_id, status')
       .eq('id', post.platform_account_id)
       .maybeSingle()
-    if (data?.status === 'connected') return data
+    return data?.status === 'connected' && data.external_account_id ? [data] : []
   }
 
   const { data: campaign } = await supabase.from('campaigns').select('owner_id').eq('id', post.campaign_id).single()
-  if (!campaign) return null
+  if (!campaign) return []
   const { data } = await supabase
     .from('platform_accounts')
     .select('id, external_account_id, status')
     .eq('owner_id', campaign.owner_id)
     .eq('platform', post.platform)
     .eq('status', 'connected')
+    .not('external_account_id', 'is', null)
     .order('created_at')
-    .limit(1)
-    .maybeSingle()
-  return data
+  return (data ?? []).filter((a) => Boolean(a.external_account_id))
 }
 
 async function toManual(post: ScheduledPost, reason: string) {
@@ -57,18 +56,22 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
     return 'manual'
   }
 
-  const account = await resolveAccount(post)
-  if (!account?.external_account_id) {
+  const accounts = await resolveAccounts(post)
+  if (!accounts.length) {
     await toManual(post, 'Akun belum terhubung lewat API; silakan posting manual.')
     return 'manual'
   }
 
-  const { data: cred } = await supabase
+  const { data: creds } = await supabase
     .from('platform_credentials')
-    .select('access_token_encrypted')
-    .eq('platform_account_id', account.id)
-    .maybeSingle()
-  if (!cred) {
+    .select('platform_account_id, access_token_encrypted')
+    .in(
+      'platform_account_id',
+      accounts.map((a) => a.id),
+    )
+  const credMap = new Map((creds ?? []).map((c) => [c.platform_account_id, c.access_token_encrypted]))
+  const targets = accounts.filter((a) => credMap.has(a.id))
+  if (!targets.length) {
     await toManual(post, 'Token akun tidak ditemukan; hubungkan ulang akun Meta.')
     return 'manual'
   }
@@ -89,20 +92,29 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
   }
 
   try {
-    const token = decrypt(cred.access_token_encrypted)
-    const result =
-      post.platform === 'facebook'
-        ? await publishFacebook(account.external_account_id, token, post.caption, imageUrl)
-        : await publishInstagram(account.external_account_id, token, post.caption, imageUrl!)
+    const results: Array<{ accountId: string; id: string; raw: unknown }> = []
+    for (const account of targets) {
+      const token = decrypt(credMap.get(account.id)!)
+      const result =
+        post.platform === 'facebook'
+          ? await publishFacebook(account.external_account_id!, token, post.caption, imageUrl)
+          : await publishInstagram(account.external_account_id!, token, post.caption, imageUrl!)
+      results.push({ accountId: account.id, ...result })
+    }
 
     await updatePost(post.id, {
       status: 'published',
-      external_post_id: result.id,
+      external_post_id: results.map((r) => r.id).join(','),
       published_at: new Date().toISOString(),
       last_error: null,
-      platform_account_id: account.id,
+      platform_account_id: results.length === 1 ? results[0]!.accountId : null,
     })
-    await logEvent(post.id, 'published', `Terbit di ${post.platform}`, result.raw)
+    await logEvent(
+      post.id,
+      'published',
+      `Terbit di ${post.platform} (${results.length} akun)`,
+      results.map((r) => r.raw),
+    )
     return 'published'
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
