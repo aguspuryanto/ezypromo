@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { TZ } from '../env'
 import { check, checkMaybe, supabase } from '../lib/supabase'
 import { requireAuth, type AppEnv } from '../middleware/auth'
-import { logEvent } from '../services/publisher'
+import { logEvent, publishOne } from '../services/publisher'
 
 const listQuery = z.object({
   campaign_id: z.string().uuid().optional(),
@@ -125,4 +125,25 @@ export const posts = new Hono<AppEnv>()
       await logEvent(post.id, event, 'Diubah oleh pengguna')
     }
     return c.json(data)
+  })
+
+  .post('/:id/publish', async (c) => {
+    const post = await getOwnedPost(c.get('userId'), c.req.param('id'))
+    if (post.status === 'processing') {
+      throw new HTTPException(409, { message: 'Posting sedang diproses, coba lagi sebentar.' })
+    }
+    if (post.status === 'published') {
+      throw new HTTPException(409, { message: 'Posting sudah terbit.' })
+    }
+
+    const updated = check(
+      await supabase
+        .from('scheduled_posts')
+        .update({ status: 'processing', attempts: post.attempts + 1 })
+        .eq('id', post.id)
+        .select()
+        .single(),
+    )
+    const result = await publishOne(updated as any)
+    return c.json({ result })
   })

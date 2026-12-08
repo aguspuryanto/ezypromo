@@ -50,7 +50,7 @@ async function toManual(post: ScheduledPost, reason: string) {
   await logEvent(post.id, 'manual_required', reason)
 }
 
-async function publishOne(post: ScheduledPost): Promise<'published' | 'manual' | 'retry' | 'failed'> {
+export async function publishOne(post: ScheduledPost): Promise<'published' | 'manual' | 'retry' | 'failed'> {
   // OLX & Rumah123: tidak ada API resmi -> jadikan tugas manual (pengingat).
   if (!isApiPlatform(post.platform)) {
     await toManual(post, 'Saatnya posting manual di platform ini.')

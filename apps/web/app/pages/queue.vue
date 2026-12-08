@@ -6,6 +6,7 @@ import {
   POST_STATUSES,
   POST_STATUS_LABEL,
   type Campaign,
+  type PlatformAccount,
   type PostStatus,
   type ScheduledPost,
 } from '@ezypromo/shared'
@@ -18,6 +19,8 @@ const campaigns = ref<Campaign[]>([])
 const campaignId = ref('')
 const status = ref<PostStatus | ''>('')
 const loading = ref(true)
+const publishingId = ref<string | null>(null)
+const connectedPlatforms = ref<Set<string>>(new Set())
 const detail = ref<ScheduledPost | null>(null)
 
 const filters = computed(() => ({ campaign_id: campaignId.value || undefined, status: status.value || undefined }))
@@ -46,6 +49,29 @@ function openPlatform(p: ScheduledPost) {
   window.open(PLATFORM_LINK[p.platform], '_blank', 'noopener')
 }
 
+function canAutoPost(p: ScheduledPost) {
+  return isApiPlatform(p.platform) && connectedPlatforms.value.has(p.platform)
+}
+
+async function publishNow(p: ScheduledPost) {
+  publishingId.value = p.id
+  try {
+    const { result } = await api<{ result: 'published' | 'manual' | 'retry' | 'failed' }>(`/posts/${p.id}/publish`, {
+      method: 'POST',
+    })
+    if (result === 'published') {
+      toast.show(`Berhasil diposting ke ${PLATFORM_LABEL[p.platform]}.`)
+    } else {
+      toast.show('Posting belum berhasil; cek pesan error di antrean.')
+    }
+    await load()
+  } catch (e) {
+    toast.error(e)
+  } finally {
+    publishingId.value = null
+  }
+}
+
 async function setStatus(p: ScheduledPost, next: 'published' | 'cancelled' | 'scheduled', message: string) {
   try {
     await api(`/posts/${p.id}`, { method: 'PATCH', body: { status: next } })
@@ -72,7 +98,14 @@ watch(filters, load)
 onMounted(async () => {
   await load()
   try {
-    campaigns.value = await api<Campaign[]>('/campaigns')
+    const [campList, platRes] = await Promise.all([
+      api<Campaign[]>('/campaigns'),
+      api<{ accounts: PlatformAccount[] }>('/platforms'),
+    ])
+    campaigns.value = campList
+    connectedPlatforms.value = new Set(
+      platRes.accounts.filter((a) => a.status === 'connected' && a.external_account_id).map((a) => a.platform),
+    )
   } catch (e) {
     toast.error(e)
   }
@@ -114,6 +147,14 @@ onMounted(async () => {
               <div class="actions">
                 <button class="outline small" @click="copyCaption(p)">Salin</button>
                 <template v-if="!['published', 'cancelled', 'processing'].includes(p.status)">
+                  <button
+                    v-if="canAutoPost(p)"
+                    class="primary small"
+                    :disabled="publishingId === p.id"
+                    @click="publishNow(p)"
+                  >
+                    {{ publishingId === p.id ? 'Memposting…' : `Post ${PLATFORM_LABEL[p.platform]}` }}
+                  </button>
                   <button class="outline small" @click="openPlatform(p)">Buka</button>
                   <button class="primary small" @click="setStatus(p, 'published', 'Ditandai selesai.')">Selesai</button>
                   <button class="outline small" @click="setStatus(p, 'cancelled', 'Jadwal dibatalkan.')">Batal</button>
