@@ -113,7 +113,7 @@ Frontend dan API berada di satu domain, jadi tidak ada CORS, dan keduanya selalu
 
 ### Self-hosted (alternatif)
 
-- **API**: `pnpm --filter @ezypromo/api build`, lalu `node dist/main.js` (server) dan `node dist/worker.js` (scheduler) di Railway, Fly.io, Render, VPS, atau Docker.
+- **API**: `pnpm --filter @ezypromo/api build:node`, lalu `node dist/main.js` (server) dan `node dist/worker.js` (scheduler) di Railway, Fly.io, Render, VPS, atau Docker.
 - **Web**: `pnpm --filter @ezypromo/web generate`, lalu host `.output/public` sebagai static site. Set `NUXT_PUBLIC_*` saat build.
 - Set `WEB_ORIGIN` ke domain frontend (untuk CORS) dan `API_PUBLIC_URL` ke domain API.
 

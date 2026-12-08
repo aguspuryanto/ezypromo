@@ -2,14 +2,13 @@ import { env } from '../env'
 
 /** Integrasi resmi Meta Graph API: Facebook Pages + Instagram Content Publishing. */
 
-export const META_SCOPES = [
-  'pages_show_list',
-  'pages_read_engagement',
-  'pages_manage_posts',
-  'business_management',
-  'instagram_basic',
-  'instagram_content_publish',
-]
+/** Use case Meta App: "Manage everything on your Page". */
+export const FACEBOOK_PAGE_SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'business_management']
+
+/** Use case Meta App: "Manage messaging & content on Instagram" (Instagram API with Facebook Login). */
+export const INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_content_publish']
+
+export const metaScopes = () => [...FACEBOOK_PAGE_SCOPES, ...(env.META_ENABLE_INSTAGRAM ? INSTAGRAM_SCOPES : [])]
 
 export class MetaError extends Error {
   constructor(
@@ -39,7 +38,12 @@ export function buildAuthUrl(state: string): string {
   url.searchParams.set('redirect_uri', env.META_REDIRECT_URI)
   url.searchParams.set('state', state)
   url.searchParams.set('response_type', 'code')
-  url.searchParams.set('scope', META_SCOPES.join(','))
+  if (env.META_LOGIN_CONFIG_ID) {
+    // Facebook Login for Business: permission ditentukan oleh configuration di dashboard Meta.
+    url.searchParams.set('config_id', env.META_LOGIN_CONFIG_ID)
+  } else {
+    url.searchParams.set('scope', metaScopes().join(','))
+  }
   return url.toString()
 }
 

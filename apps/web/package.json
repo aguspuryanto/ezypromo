@@ -20,5 +20,8 @@
   "devDependencies": {
     "typescript": "^5.9.0",
     "vue-tsc": "^3.0.0"
+  },
+  "engines": {
+    "node": "^22.21.0 || ^24.11.0"
   }
 }

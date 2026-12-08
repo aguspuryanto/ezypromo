@@ -1,6 +1,5 @@
-import type { Campaign, Platform } from '@ezypromo/shared'
+import { buildCaption, type Campaign, type Platform } from '@ezypromo/shared'
 import { TZ, TZ_OFFSET } from '../env'
-import { buildCaption } from './caption'
 
 const TIMES = ['09:00', '12:30', '19:00']
 

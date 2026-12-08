@@ -1,4 +1,12 @@
-import { CAMPAIGN_STATUSES, PLATFORMS, type Campaign, type Platform } from '@ezypromo/shared'
+import {
+  CAMPAIGN_STATUSES,
+  CERTIFICATES,
+  PLATFORMS,
+  PROPERTY_TYPES,
+  formatRupiah,
+  type Campaign,
+  type Platform,
+} from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -15,17 +23,41 @@ const optionalText = z
   .nullish()
   .transform((v) => (v ? v : null))
 
+const optionalNumber = z.number().positive().max(1e15).nullish().transform((v) => v ?? null)
+
 const campaignInput = z.object({
   name: z.string().trim().min(1).max(200),
   property_title: z.string().trim().min(1).max(300),
+  property_type: z.enum(PROPERTY_TYPES).default('tanah'),
   location: optionalText,
+  land_area_m2: optionalNumber,
+  building_area_m2: optionalNumber,
+  certificate: z.enum(CERTIFICATES).nullish().transform((v) => v ?? null),
+  price_idr: z.number().int().positive().max(1e15).nullish().transform((v) => v ?? null),
   price_text: optionalText,
-  contact_text: optionalText,
   description: optionalText,
   highlights: optionalText,
+  potentials: optionalText,
+  closing_text: optionalText,
+  contact_name: optionalText,
+  contact_phone: optionalText,
+  contact_text: optionalText,
+  listing_label: optionalText,
+  listing_url: z
+    .string()
+    .trim()
+    .url('URL listing tidak valid')
+    .nullish()
+    .or(z.literal(''))
+    .transform((v) => (v ? v : null)),
   hashtags: optionalText,
   status: z.enum(CAMPAIGN_STATUSES).default('active'),
 })
+
+/** price_text selalu mengikuti price_idr bila diisi (dipakai di daftar kampanye). */
+function withPriceText<T extends { price_idr?: number | null; price_text?: string | null }>(input: T): T {
+  return input.price_idr ? { ...input, price_text: formatRupiah(input.price_idr) } : input
+}
 
 const scheduleInput = z.object({
   startDate: z
@@ -65,7 +97,7 @@ export const campaigns = new Hono<AppEnv>()
     const data = check(
       await supabase
         .from('campaigns')
-        .insert({ ...c.req.valid('json'), owner_id: c.get('userId') })
+        .insert({ ...withPriceText(c.req.valid('json')), owner_id: c.get('userId') })
         .select()
         .single(),
     )
@@ -83,7 +115,7 @@ export const campaigns = new Hono<AppEnv>()
   .patch('/:id', zValidator('json', campaignInput.partial()), async (c) => {
     const campaign = await getOwnedCampaign(c.get('userId'), c.req.param('id'))
     const data = check(
-      await supabase.from('campaigns').update(c.req.valid('json')).eq('id', campaign.id).select().single(),
+      await supabase.from('campaigns').update(withPriceText(c.req.valid('json'))).eq('id', campaign.id).select().single(),
     )
     return c.json(data)
   })

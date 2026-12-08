@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file=.env src/main.ts",
-    "worker": "tsx --env-file=.env src/worker.ts",
-    "build": "tsup",
+    "dev": "tsx watch --conditions=development --env-file=.env src/main.ts",
+    "worker": "tsx --conditions=development --env-file=.env src/worker.ts",
+    "build:node": "tsup",
     "start": "node --env-file=.env dist/main.js",
     "start:worker": "node --env-file=.env dist/worker.js",
     "typecheck": "tsc --noEmit"
@@ -24,5 +24,8 @@
     "tsup": "^8.5.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": "^22.21.0 || ^24.11.0"
   }
 }

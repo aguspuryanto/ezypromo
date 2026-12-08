@@ -61,10 +61,25 @@ export interface Campaign {
   description: string | null
   highlights: string | null
   hashtags: string | null
+  property_type: PropertyType
+  land_area_m2: number | null
+  building_area_m2: number | null
+  certificate: Certificate | null
+  price_idr: number | null
+  potentials: string | null
+  closing_text: string | null
+  contact_name: string | null
+  contact_phone: string | null
+  listing_label: string | null
+  listing_url: string | null
   status: CampaignStatus
   created_at: string
   updated_at: string
 }
+
+export * from './property'
+export * from './caption'
+import type { Certificate, PropertyType } from './property'
 
 export interface MediaAsset {
   id: string

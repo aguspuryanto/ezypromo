@@ -13,6 +13,13 @@ const schema = z.object({
   META_APP_SECRET: z.string().default(''),
   META_REDIRECT_URI: z.string().default(''),
   META_GRAPH_VERSION: z.string().default('v23.0'),
+  /** Aktifkan permission Instagram (butuh use case Instagram di Meta App). */
+  META_ENABLE_INSTAGRAM: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  /** Opsional: Configuration ID dari Facebook Login for Business (menggantikan daftar scope). */
+  META_LOGIN_CONFIG_ID: z.string().default(''),
   MEDIA_BUCKET: z.string().default('campaign-media'),
 })
 
