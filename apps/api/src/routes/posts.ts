@@ -139,7 +139,7 @@ export const posts = new Hono<AppEnv>()
     const updated = check(
       await supabase
         .from('scheduled_posts')
-        .update({ status: 'processing', attempts: post.attempts + 1 })
+        .update({ status: 'processing' })
         .eq('id', post.id)
         .select()
         .single(),
