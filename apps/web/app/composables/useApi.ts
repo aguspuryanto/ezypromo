@@ -1,4 +1,4 @@
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export function errorMessage(e: unknown): string {
   const err = e as { data?: { error?: unknown }; message?: string }

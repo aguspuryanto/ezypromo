@@ -108,6 +108,36 @@ export interface ScheduledPost {
   created_at: string
   campaigns?: { name: string }
   media_assets?: { public_url: string } | null
+  group_post_shares?: GroupPostShare[]
+}
+
+/** Grup Facebook milik pengguna untuk posting berbantuan (tanpa API: salin, buka, tandai). */
+export interface FacebookGroup {
+  id: string
+  name: string
+  url: string
+  active: boolean
+  created_at: string
+}
+
+export interface GroupPostShare {
+  group_id: string
+  posted_at: string
+}
+
+/** Jeda yang disarankan antar posting grup agar tidak beruntun. */
+export const GROUP_POST_GAP_SECONDS = 60
+
+/** URL grup Facebook yang valid: https://(www.|m.|web.)facebook.com/groups/<id atau slug> */
+export const FACEBOOK_GROUP_URL_RE = /^https:\/\/(www\.|m\.|web\.)?facebook\.com\/groups\/[A-Za-z0-9._-]+\/?$/
+
+/** Normalisasi URL grup ke bentuk https://www.facebook.com/groups/<id>, atau null jika tidak valid. */
+export function normalizeFacebookGroupUrl(input: string): string | null {
+  const trimmed = input.trim().replace(/^http:\/\//, 'https://').split(/[?#]/)[0]!
+  const withScheme = /^https:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
+  if (!FACEBOOK_GROUP_URL_RE.test(withScheme)) return null
+  const slug = withScheme.replace(/\/$/, '').split('/groups/')[1]!
+  return `https://www.facebook.com/groups/${slug}`
 }
 
 export interface PlatformAccount {

@@ -6,6 +6,7 @@ import {
   POST_STATUSES,
   POST_STATUS_LABEL,
   type Campaign,
+  type FacebookGroup,
   type PlatformAccount,
   type PostStatus,
   type ScheduledPost,
@@ -22,6 +23,10 @@ const loading = ref(true)
 const publishingId = ref<string | null>(null)
 const connectedPlatforms = ref<Set<string>>(new Set())
 const detail = ref<ScheduledPost | null>(null)
+const groups = ref<FacebookGroup[]>([])
+const groupPost = ref<ScheduledPost | null>(null)
+
+const activeGroups = computed(() => groups.value.filter((g) => g.active))
 
 const filters = computed(() => ({ campaign_id: campaignId.value || undefined, status: status.value || undefined }))
 
@@ -47,6 +52,16 @@ async function copyCaption(p: ScheduledPost) {
 
 function openPlatform(p: ScheduledPost) {
   window.open(PLATFORM_LINK[p.platform], '_blank', 'noopener')
+}
+
+function canShareToGroups(p: ScheduledPost) {
+  return p.platform === 'facebook' && !['cancelled', 'processing'].includes(p.status)
+}
+
+/** Jumlah grup aktif yang sudah dibagikan untuk posting ini. */
+function groupsDone(p: ScheduledPost) {
+  const shared = new Set((p.group_post_shares ?? []).map((s) => s.group_id))
+  return activeGroups.value.filter((g) => shared.has(g.id)).length
 }
 
 function canAutoPost(p: ScheduledPost) {
@@ -98,11 +113,13 @@ watch(filters, load)
 onMounted(async () => {
   await load()
   try {
-    const [campList, platRes] = await Promise.all([
+    const [campList, platRes, groupList] = await Promise.all([
       api<Campaign[]>('/campaigns'),
       api<{ accounts: PlatformAccount[] }>('/platforms'),
+      api<FacebookGroup[]>('/groups'),
     ])
     campaigns.value = campList
+    groups.value = groupList
     connectedPlatforms.value = new Set(
       platRes.accounts.filter((a) => a.status === 'connected' && a.external_account_id).map((a) => a.platform),
     )
@@ -117,7 +134,7 @@ onMounted(async () => {
     <div class="heading">
       <div>
         <h1>Antrean publikasi</h1>
-        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang.</p>
+        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang. Jadwal Facebook bisa dibagikan ke grup lewat tombol <b>Grup FB</b>.</p>
       </div>
       <button class="outline" @click="exportCsv">↓ Ekspor CSV</button>
     </div>
@@ -141,11 +158,22 @@ onMounted(async () => {
             <td>
               <a href="#" @click.prevent="detail = p">{{ p.caption.slice(0, 72) }}…</a>
               <div v-if="p.last_error && p.status !== 'published'" class="error-text">{{ p.last_error }}</div>
+              <small v-if="p.platform === 'facebook' && activeGroups.length" class="muted">
+                Grup FB: {{ groupsDone(p) }}/{{ activeGroups.length }}
+              </small>
             </td>
             <td><span class="pill" :class="pillClass(p.status)">{{ POST_STATUS_LABEL[p.status] }}</span></td>
             <td>
               <div class="actions">
                 <button class="outline small" @click="copyCaption(p)">Salin</button>
+                <button
+                  v-if="canShareToGroups(p)"
+                  class="outline small"
+                  :title="activeGroups.length ? 'Posting berbantuan ke grup Facebook' : 'Tambahkan grup di Integrasi Platform'"
+                  @click="groupPost = p"
+                >
+                  Grup FB{{ activeGroups.length ? ` ${groupsDone(p)}/${activeGroups.length}` : '' }}
+                </button>
                 <template v-if="!['published', 'cancelled', 'processing'].includes(p.status)">
                   <button
                     v-if="canAutoPost(p)"
@@ -176,5 +204,12 @@ onMounted(async () => {
       </div>
     </div>
     <PostDetail v-if="detail" :post="detail" @close="detail = null" @changed="detail = null; load()" />
+    <GroupShareModal
+      v-if="groupPost"
+      :post="groupPost"
+      :groups="activeGroups"
+      @close="groupPost = null"
+      @changed="groupPost = null; load()"
+    />
   </section>
 </template>

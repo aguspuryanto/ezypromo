@@ -5,6 +5,7 @@ import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
 import { env } from './env'
 import { campaigns } from './routes/campaigns'
+import { groups } from './routes/groups'
 import { internal } from './routes/internal'
 import { media } from './routes/media'
 import { platforms } from './routes/platforms'
@@ -18,7 +19,7 @@ export const app = new Hono()
     cors({
       origin: env.WEB_ORIGIN,
       allowHeaders: ['Authorization', 'Content-Type'],
-      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       exposeHeaders: ['Content-Disposition'],
     }),
   )
@@ -27,6 +28,7 @@ export const app = new Hono()
   .route('/', media)
   .route('/posts', posts)
   .route('/platforms', platforms)
+  .route('/groups', groups)
   .route('/internal', internal)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))

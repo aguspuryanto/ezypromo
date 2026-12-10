@@ -67,15 +67,15 @@ onMounted(async () => {
     </div>
 
     <div v-if="banner" class="notice" :class="banner.type">{{ banner.text }}</div>
-    <div class="notice">
+    <!-- <div class="notice">
       Token akses Meta disimpan terenkripsi (AES-256-GCM) di server dan tidak pernah dikirim ke browser.
-    </div>
+    </div> -->
 
     <div class="panel">
       <h3>Facebook & Instagram — Meta Graph API</h3>
       <p class="muted">
         Memerlukan Facebook Page, akun Instagram Professional (Business/Creator) yang terhubung ke Page, serta Meta App
-        dengan permission <code>pages_manage_posts</code> dan <code>instagram_content_publish</code> yang sudah disetujui.
+        dengan permission <code>pages_manage_posts</code> dan <code>instagram_content_publish</code> yang sudah disetujui. Kunjungi situs <a href="https://developers.facebook.com/" target="_blank">Meta for Developers</a> dan masuk menggunakan akun Facebook yang mengelola Page Anda
       </p>
       <div class="actions" style="margin-bottom: 14px">
         <button class="primary" :disabled="!metaConfigured || connecting" @click="connectMeta">
@@ -109,5 +109,7 @@ onMounted(async () => {
         <span class="pill manual">Rumah123: manual</span>
       </div>
     </div>
+
+    <FacebookGroupsManager />
   </section>
 </template>

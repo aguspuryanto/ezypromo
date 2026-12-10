@@ -26,7 +26,7 @@ const patchInput = z
   .refine((v) => Object.keys(v).length > 0, 'Tidak ada perubahan')
 
 const POST_SELECT =
-  'id, campaign_id, platform, platform_account_id, media_asset_id, caption, scheduled_at, status, attempts, external_post_id, published_at, last_error, created_at, campaigns!inner(name, owner_id), media_assets(public_url)'
+  'id, campaign_id, platform, platform_account_id, media_asset_id, caption, scheduled_at, status, attempts, external_post_id, published_at, last_error, created_at, campaigns!inner(name, owner_id), media_assets(public_url), group_post_shares(group_id, posted_at)'
 
 async function listPosts(userId: string, q: z.infer<typeof listQuery>) {
   let query = supabase
@@ -46,13 +46,78 @@ async function getOwnedPost(userId: string, id: string) {
   const post = checkMaybe(
     await supabase
       .from('scheduled_posts')
-      .select('id, status, campaigns!inner(owner_id)')
+      .select('id, status, platform, campaigns!inner(owner_id)')
       .eq('id', id)
       .eq('campaigns.owner_id', userId)
       .maybeSingle(),
   )
   if (!post) throw new HTTPException(404, { message: 'Jadwal tidak ditemukan' })
-  return post as { id: string; status: PostStatus }
+  return post as { id: string; status: PostStatus; platform: Platform }
+}
+
+/** Pastikan posting Facebook ini bisa dibagikan ke grup milik pengguna; kembalikan nama grup. */
+async function getOwnedGroupForPost(userId: string, postId: string, groupId: string) {
+  const post = await getOwnedPost(userId, postId)
+  if (post.platform !== 'facebook') {
+    throw new HTTPException(400, { message: 'Posting grup hanya untuk jadwal Facebook.' })
+  }
+  if (post.status === 'cancelled' || post.status === 'processing') {
+    throw new HTTPException(409, { message: 'Jadwal ini tidak bisa dibagikan ke grup sekarang.' })
+  }
+  const group = checkMaybe(
+    await supabase
+      .from('facebook_groups')
+      .select('id, name')
+      .eq('id', groupId)
+      .eq('owner_id', userId)
+      .maybeSingle(),
+  )
+  if (!group) throw new HTTPException(404, { message: 'Grup tidak ditemukan' })
+  return { post, group: group as { id: string; name: string } }
+}
+
+async function listShares(postId: string) {
+  return check(
+    await supabase
+      .from('group_post_shares')
+      .select('group_id, posted_at')
+      .eq('scheduled_post_id', postId)
+      .order('posted_at'),
+  )
+}
+
+/**
+ * Jadwal Facebook manual (tanpa Page terhubung) dianggap selesai bila semua grup aktif sudah dibagikan.
+ * Jadwal yang memakai Page terhubung tetap diterbitkan oleh publisher; grup hanya dicatat.
+ */
+async function completeIfAllGroupsShared(userId: string, post: { id: string; status: PostStatus }) {
+  if (!['scheduled', 'manual_required', 'failed'].includes(post.status)) return post.status
+
+  const [activeGroups, shares, pages] = await Promise.all([
+    supabase.from('facebook_groups').select('id').eq('owner_id', userId).eq('active', true),
+    listShares(post.id),
+    supabase
+      .from('platform_accounts')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', userId)
+      .eq('platform', 'facebook')
+      .eq('status', 'connected')
+      .not('external_account_id', 'is', null),
+  ])
+  const groupIds = (check(activeGroups) as { id: string }[]).map((g) => g.id)
+  const shared = new Set((shares as { group_id: string }[]).map((s) => s.group_id))
+  if (!groupIds.length || !groupIds.every((id) => shared.has(id)) || (pages.count ?? 0) > 0) return post.status
+
+  check(
+    await supabase
+      .from('scheduled_posts')
+      .update({ status: 'published', published_at: new Date().toISOString(), last_error: null })
+      .eq('id', post.id)
+      .select('id')
+      .single(),
+  )
+  await logEvent(post.id, 'manual_done', `Sudah dibagikan ke semua ${groupIds.length} grup aktif`)
+  return 'published' as const
 }
 
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -125,6 +190,30 @@ export const posts = new Hono<AppEnv>()
       await logEvent(post.id, event, 'Diubah oleh pengguna')
     }
     return c.json(data)
+  })
+
+  /** Tandai posting ini sudah dibagikan (manual) ke satu grup Facebook. */
+  .put('/:id/groups/:groupId', async (c) => {
+    const userId = c.get('userId')
+    const { post, group } = await getOwnedGroupForPost(userId, c.req.param('id'), c.req.param('groupId'))
+    checkMaybe(
+      await supabase
+        .from('group_post_shares')
+        .upsert({ scheduled_post_id: post.id, group_id: group.id }, { onConflict: 'scheduled_post_id,group_id', ignoreDuplicates: true }),
+    )
+    await logEvent(post.id, 'group_shared', `Dibagikan ke grup "${group.name}"`)
+    const status = await completeIfAllGroupsShared(userId, post)
+    return c.json({ shares: await listShares(post.id), status })
+  })
+
+  /** Batalkan tanda "sudah dibagikan" untuk satu grup. */
+  .delete('/:id/groups/:groupId', async (c) => {
+    const { post, group } = await getOwnedGroupForPost(c.get('userId'), c.req.param('id'), c.req.param('groupId'))
+    checkMaybe(
+      await supabase.from('group_post_shares').delete().eq('scheduled_post_id', post.id).eq('group_id', group.id),
+    )
+    await logEvent(post.id, 'group_unshared', `Tanda grup "${group.name}" dibatalkan`)
+    return c.json({ shares: await listShares(post.id), status: post.status })
   })
 
   .post('/:id/publish', async (c) => {
