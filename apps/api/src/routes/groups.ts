@@ -1,4 +1,4 @@
-import { normalizeFacebookGroupUrl } from '@ezypromo/shared'
+import { GROUP_BULK_IMPORT_MAX, defaultFacebookGroupName, normalizeFacebookGroupUrl } from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -27,6 +27,13 @@ const groupUrl = z
 const createInput = z.object({
   name: z.string().trim().min(1, 'Nama grup wajib diisi').max(200),
   url: groupUrl,
+})
+
+const bulkInput = z.object({
+  urls: z
+    .array(z.string().max(500))
+    .min(1, 'Tempel minimal satu URL grup')
+    .max(GROUP_BULK_IMPORT_MAX, `Maksimal ${GROUP_BULK_IMPORT_MAX} URL per impor`),
 })
 
 const patchInput = z
@@ -66,6 +73,37 @@ export const groups = new Hono<AppEnv>()
       .single()
     duplicateGuard(error)
     return c.json(data, 201)
+  })
+
+  /**
+   * Impor banyak URL sekaligus. URL tidak valid dilewati, duplikat (di input maupun yang sudah tersimpan)
+   * diabaikan, nama diisi otomatis dari URL dan bisa diganti kemudian.
+   */
+  .post('/bulk', zValidator('json', bulkInput), async (c) => {
+    const userId = c.get('userId')
+    const invalid: string[] = []
+    const unique = new Set<string>()
+    for (const raw of c.req.valid('json').urls) {
+      if (!raw.trim()) continue
+      const url = normalizeFacebookGroupUrl(raw)
+      if (url) unique.add(url)
+      else invalid.push(raw.trim())
+    }
+
+    let added = 0
+    if (unique.size) {
+      const inserted = check(
+        await supabase
+          .from('facebook_groups')
+          .upsert(
+            [...unique].map((url) => ({ owner_id: userId, url, name: defaultFacebookGroupName(url) })),
+            { onConflict: 'owner_id,url', ignoreDuplicates: true },
+          )
+          .select('id'),
+      )
+      added = inserted.length
+    }
+    return c.json({ added, skipped: unique.size - added, invalid })
   })
 
   .patch('/:id', zValidator('json', patchInput), async (c) => {

@@ -140,6 +140,15 @@ export function normalizeFacebookGroupUrl(input: string): string | null {
   return `https://www.facebook.com/groups/${slug}`
 }
 
+/** Nama awal dari URL grup (sudah dinormalisasi): ID angka -> "Grup 123…", slug -> slug-nya. */
+export function defaultFacebookGroupName(url: string): string {
+  const slug = url.replace(/\/$/, '').split('/groups/')[1] ?? url
+  return (/^\d+$/.test(slug) ? `Grup ${slug}` : slug).slice(0, 200)
+}
+
+/** Batas jumlah URL per impor massal. */
+export const GROUP_BULK_IMPORT_MAX = 100
+
 export interface PlatformAccount {
   id: string
   platform: Platform
