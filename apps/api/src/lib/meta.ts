@@ -17,6 +17,11 @@ export class MetaError extends Error {
   ) {
     super(message)
   }
+
+  /** Kode 190 (OAuthException): token kedaluwarsa/dicabut, mis. user ganti password. Retry tidak akan membantu. */
+  get isTokenInvalid(): boolean {
+    return (this.response as any)?.error?.code === 190
+  }
 }
 
 const graphUrl = (path: string, params: Record<string, string> = {}) => {

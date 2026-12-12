@@ -90,7 +90,7 @@ onMounted(async () => {
             <td>{{ PLATFORM_LABEL[a.platform] }}</td>
             <td>{{ a.account_label }}</td>
             <td><small class="muted">{{ a.external_account_id }}</small></td>
-            <td><span class="pill" :class="a.status === 'connected' ? 'done' : 'failed'">{{ a.status }}</span></td>
+            <td><span class="pill" :class="a.status === 'connected' ? 'done' : 'failed'">{{ a.status === 'expired' ? 'perlu hubungkan ulang' : a.status }}</span></td>
             <td><button class="danger small" @click="disconnect(a)">Putuskan</button></td>
           </tr>
         </tbody>

@@ -91,9 +91,11 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
     return 'manual'
   }
 
+  let currentAccount: (typeof targets)[number] | undefined
   try {
     const results: Array<{ accountId: string; id: string; raw: unknown }> = []
     for (const account of targets) {
+      currentAccount = account
       const token = decrypt(credMap.get(account.id)!)
       const result =
         post.platform === 'facebook'
@@ -119,6 +121,17 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const response = err instanceof MetaError ? err.response : undefined
+
+    // Token dicabut/kedaluwarsa: tandai akun 'expired' dan jangan retry; user harus menghubungkan ulang Meta.
+    if (err instanceof MetaError && err.isTokenInvalid) {
+      if (currentAccount) {
+        await supabase.from('platform_accounts').update({ status: 'expired' }).eq('id', currentAccount.id)
+      }
+      const reason = `Token Meta tidak valid lagi (${message}). Buka Pengaturan lalu klik "Hubungkan ulang Meta".`
+      await updatePost(post.id, { status: 'manual_required', last_error: reason })
+      await logEvent(post.id, 'token_invalid', reason, response)
+      return 'manual'
+    }
 
     if (post.attempts < MAX_ATTEMPTS) {
       const retryAt = new Date(Date.now() + RETRY_DELAY_MIN * post.attempts * 60_000)
