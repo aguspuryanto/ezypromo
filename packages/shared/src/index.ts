@@ -103,6 +103,8 @@ export interface ScheduledPost {
   status: PostStatus
   attempts: number
   external_post_id: string | null
+  /** Akun yang sudah berhasil diposting: { platform_account_id: external_post_id }. */
+  published_targets?: Record<string, string>
   published_at: string | null
   last_error: string | null
   created_at: string

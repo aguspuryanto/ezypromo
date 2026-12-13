@@ -56,22 +56,28 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
     return 'manual'
   }
 
+  // Akun yang sudah berhasil di percobaan sebelumnya tidak diposting ulang (cegah posting ganda).
+  const done: Record<string, string> = { ...(post.published_targets ?? {}) }
+
   const accounts = await resolveAccounts(post)
-  if (!accounts.length) {
+  if (!accounts.length && !Object.keys(done).length) {
     await toManual(post, 'Akun belum terhubung lewat API; silakan posting manual.')
     return 'manual'
   }
 
-  const { data: creds } = await supabase
-    .from('platform_credentials')
-    .select('platform_account_id, access_token_encrypted')
-    .in(
-      'platform_account_id',
-      accounts.map((a) => a.id),
-    )
+  const pending = accounts.filter((a) => !(a.id in done))
+  const { data: creds } = pending.length
+    ? await supabase
+        .from('platform_credentials')
+        .select('platform_account_id, access_token_encrypted')
+        .in(
+          'platform_account_id',
+          pending.map((a) => a.id),
+        )
+    : { data: [] as { platform_account_id: string; access_token_encrypted: string }[] }
   const credMap = new Map((creds ?? []).map((c) => [c.platform_account_id, c.access_token_encrypted]))
-  const targets = accounts.filter((a) => credMap.has(a.id))
-  if (!targets.length) {
+  const targets = pending.filter((a) => credMap.has(a.id))
+  if (!targets.length && !Object.keys(done).length) {
     await toManual(post, 'Token akun tidak ditemukan; hubungkan ulang akun Meta.')
     return 'manual'
   }
@@ -86,14 +92,14 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
     if (media?.media_type === 'image') imageUrl = media.public_url
   }
 
-  if (post.platform === 'instagram' && !imageUrl) {
+  if (targets.length && post.platform === 'instagram' && !imageUrl) {
     await toManual(post, 'Instagram memerlukan gambar. Tambahkan materi gambar ke kampanye.')
     return 'manual'
   }
 
   let currentAccount: (typeof targets)[number] | undefined
+  const raws: unknown[] = []
   try {
-    const results: Array<{ accountId: string; id: string; raw: unknown }> = []
     for (const account of targets) {
       currentAccount = account
       const token = decrypt(credMap.get(account.id)!)
@@ -101,33 +107,36 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
         post.platform === 'facebook'
           ? await publishFacebook(account.external_account_id!, token, post.caption, imageUrl)
           : await publishInstagram(account.external_account_id!, token, post.caption, imageUrl!)
-      results.push({ accountId: account.id, ...result })
+      done[account.id] = result.id
+      raws.push(result.raw)
+      // Simpan segera: bila akun berikutnya gagal atau proses mati, akun ini tidak diposting ulang.
+      await updatePost(post.id, { published_targets: done, external_post_id: Object.values(done).join(',') })
     }
+    currentAccount = undefined
 
+    const accountIds = Object.keys(done)
     await updatePost(post.id, {
       status: 'published',
-      external_post_id: results.map((r) => r.id).join(','),
+      published_targets: done,
+      external_post_id: Object.values(done).join(','),
       published_at: new Date().toISOString(),
       last_error: null,
-      platform_account_id: results.length === 1 ? results[0]!.accountId : null,
+      platform_account_id: accountIds.length === 1 ? accountIds[0]! : null,
     })
-    await logEvent(
-      post.id,
-      'published',
-      `Terbit di ${post.platform} (${results.length} akun)`,
-      results.map((r) => r.raw),
-    )
+    await logEvent(post.id, 'published', `Terbit di ${post.platform} (${accountIds.length} akun)`, raws)
     return 'published'
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const response = err instanceof MetaError ? err.response : undefined
+    const doneCount = Object.keys(done).length
+    const partial = doneCount ? ` Sudah terbit di ${doneCount} akun; akun tersebut tidak akan diposting ulang.` : ''
 
     // Token dicabut/kedaluwarsa: tandai akun 'expired' dan jangan retry; user harus menghubungkan ulang Meta.
     if (err instanceof MetaError && err.isTokenInvalid) {
       if (currentAccount) {
         await supabase.from('platform_accounts').update({ status: 'expired' }).eq('id', currentAccount.id)
       }
-      const reason = `Token Meta tidak valid lagi (${message}). Buka Pengaturan lalu klik "Hubungkan ulang Meta".`
+      const reason = `Token Meta tidak valid lagi (${message}). Buka Pengaturan lalu klik "Hubungkan ulang Meta".${partial}`
       await updatePost(post.id, { status: 'manual_required', last_error: reason })
       await logEvent(post.id, 'token_invalid', reason, response)
       return 'manual'
@@ -135,12 +144,12 @@ export async function publishOne(post: ScheduledPost): Promise<'published' | 'ma
 
     if (post.attempts < MAX_ATTEMPTS) {
       const retryAt = new Date(Date.now() + RETRY_DELAY_MIN * post.attempts * 60_000)
-      await updatePost(post.id, { status: 'scheduled', scheduled_at: retryAt.toISOString(), last_error: message })
-      await logEvent(post.id, 'retry_scheduled', `Percobaan ${post.attempts} gagal: ${message}`, response)
+      await updatePost(post.id, { status: 'scheduled', scheduled_at: retryAt.toISOString(), last_error: message + partial })
+      await logEvent(post.id, 'retry_scheduled', `Percobaan ${post.attempts} gagal: ${message}${partial}`, response)
       return 'retry'
     }
-    await updatePost(post.id, { status: 'failed', last_error: message })
-    await logEvent(post.id, 'failed', message, response)
+    await updatePost(post.id, { status: 'failed', last_error: message + partial })
+    await logEvent(post.id, 'failed', message + partial, response)
     return 'failed'
   }
 }

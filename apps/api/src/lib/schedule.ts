@@ -31,8 +31,6 @@ export interface ScheduleOptions {
   startDate?: string
   days?: number
   platforms?: Platform[]
-  /** platform -> id akun terhubung (opsional) */
-  accounts?: Partial<Record<Platform, string>>
   imageIds?: string[]
   now?: Date
 }
@@ -59,7 +57,7 @@ export function buildSchedule(campaign: Campaign, opts: ScheduleOptions = {}) {
       rows.push({
         campaign_id: campaign.id,
         platform,
-        platform_account_id: opts.accounts?.[platform] ?? null,
+        platform_account_id: null, // publisher memilih semua akun terhubung saat terbit
         media_asset_id: images.length ? images[imageIndex++ % images.length]! : null,
         caption: buildCaption(campaign, day, platform),
         scheduled_at: scheduledAt.toISOString(),

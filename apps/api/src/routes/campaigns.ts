@@ -5,7 +5,6 @@ import {
   PROPERTY_TYPES,
   formatRupiah,
   type Campaign,
-  type Platform,
 } from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
@@ -136,36 +135,32 @@ export const campaigns = new Hono<AppEnv>()
     const campaign = await getOwnedCampaign(userId, c.req.param('id'))
     const input = c.req.valid('json')
 
-    const [images, accounts] = await Promise.all([
-      supabase
+    // Jadwal tidak diikat ke akun tertentu: saat terbit, publisher memposting ke semua akun
+    // terhubung untuk platform tersebut (multi-Page), termasuk akun yang baru dihubungkan nanti.
+    const images = check(
+      await supabase
         .from('media_assets')
         .select('id')
         .eq('campaign_id', campaign.id)
         .eq('media_type', 'image')
-        .order('sort_order')
-        .then(check),
-      supabase
-        .from('platform_accounts')
-        .select('id, platform')
-        .eq('owner_id', userId)
-        .eq('status', 'connected')
-        .order('created_at')
-        .then(check),
-    ])
-
-    const accountMap: Partial<Record<Platform, string>> = {}
-    for (const a of accounts) accountMap[a.platform as Platform] ??= a.id
+        .order('sort_order'),
+    )
 
     const rows = buildSchedule(campaign, {
       startDate: input.startDate,
       days: input.days,
       platforms: input.platforms,
-      accounts: accountMap,
       imageIds: images.map((m) => m.id),
     })
 
     checkMaybe(
-      await supabase.from('scheduled_posts').delete().eq('campaign_id', campaign.id).in('status', REPLACEABLE),
+      await supabase
+        .from('scheduled_posts')
+        .delete()
+        .eq('campaign_id', campaign.id)
+        .in('status', REPLACEABLE)
+        // Jadwal yang sudah terbit di sebagian akun dipertahankan (akan dilanjutkan, bukan diulang).
+        .eq('published_targets', '{}'),
     )
     if (rows.length) checkMaybe(await supabase.from('scheduled_posts').insert(rows))
     if (campaign.status !== 'active') {
