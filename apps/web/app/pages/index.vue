@@ -4,6 +4,7 @@ import {
   PLATFORMS,
   PLATFORM_LABEL,
   POST_STATUS_LABEL,
+  PERSONAL_PLATFORMS,
   isApiPlatform,
   type Campaign,
   type PlatformAccount,
@@ -53,7 +54,9 @@ const channels = computed(() =>
         ? connected.length
           ? connected.map((a) => a.account_label).join(', ')
           : 'API belum dihubungkan'
-        : 'Manual publishing',
+        : PERSONAL_PLATFORMS.includes(p)
+          ? 'Berbantuan: Kit Bagikan'
+          : 'Manual publishing',
     }
   }),
 )

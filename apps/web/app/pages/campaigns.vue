@@ -10,7 +10,8 @@ const campaigns = ref<CampaignRow[]>([])
 const loading = ref(true)
 const editing = ref<Campaign | null | undefined>(undefined) // undefined = tertutup, null = baru
 const mediaFor = ref<Campaign | null>(null)
-const busy = ref<string | null>(null)
+const scheduleFor = ref<Campaign | null>(null)
+const listingFor = ref<Campaign | null>(null)
 
 async function load() {
   loading.value = true
@@ -20,20 +21,6 @@ async function load() {
     toast.error(e)
   } finally {
     loading.value = false
-  }
-}
-
-async function generate(c: Campaign) {
-  if (!confirm(`Buat jadwal promosi 30 hari untuk "${c.name}"? Jadwal yang belum terbit akan diganti.`)) return
-  busy.value = c.id
-  try {
-    const res = await api<{ created: number }>(`/campaigns/${c.id}/schedule`, { method: 'POST', body: {} })
-    toast.show(`${res.created} jadwal dibuat. Periksa kalender dan antrean publikasi.`)
-    await load()
-  } catch (e) {
-    toast.error(e)
-  } finally {
-    busy.value = null
   }
 }
 
@@ -93,8 +80,9 @@ onMounted(load)
               <div class="actions">
                 <button class="outline small" @click="editing = c">Edit</button>
                 <button class="outline small" @click="mediaFor = c">Materi</button>
-                <button class="primary small" :disabled="busy === c.id" @click="generate(c)">
-                  {{ busy === c.id ? 'Membuat…' : 'Jadwal 30 hari' }}
+                <button class="primary small" @click="scheduleFor = c">Buat jadwal</button>
+                <button class="outline small" :title="c.listing_page_url ?? 'Halaman listing publik nonaktif'" @click="listingFor = c">
+                  {{ c.listing_page_url ? 'Link listing' : 'Halaman listing' }}
                 </button>
                 <button class="outline small" @click="toggle(c)">{{ c.status === 'active' ? 'Jeda' : 'Aktifkan' }}</button>
                 <button class="danger small" @click="remove(c)">Hapus</button>
@@ -107,6 +95,8 @@ onMounted(load)
     </div>
 
     <CampaignForm v-if="editing !== undefined" :campaign="editing" @saved="onSaved" @close="editing = undefined" />
+    <ScheduleDialog v-if="scheduleFor" :campaign="scheduleFor" @close="scheduleFor = null" @done="scheduleFor = null; load()" />
+    <ListingLinkModal v-if="listingFor" :campaign="listingFor" @close="listingFor = null" @changed="listingFor = null; load()" />
     <MediaManager v-if="mediaFor" :campaign="mediaFor" @close="mediaFor = null; load()" />
   </section>
 </template>

@@ -1,13 +1,26 @@
-export const PLATFORMS = ['facebook', 'instagram', 'olx', 'rumah123'] as const
+export const PLATFORMS = ['facebook', 'instagram', 'facebook_personal', 'instagram_personal', 'olx', 'rumah123'] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 /** Platform dengan API resmi yang didukung untuk autopublish. */
 export const API_PLATFORMS: readonly Platform[] = ['facebook', 'instagram']
 export const isApiPlatform = (p: Platform) => API_PLATFORMS.includes(p)
 
+/**
+ * Akun pribadi (profil Facebook, Instagram non-profesional): Meta tidak menyediakan API publikasi,
+ * jadi diposting lewat "Kit Bagikan" (share sheet HP / salin caption + foto).
+ */
+export const PERSONAL_PLATFORMS: readonly Platform[] = ['facebook_personal', 'instagram_personal']
+
+/** Platform yang memakai format caption & Kit Bagikan Facebook/Instagram. */
+export const SOCIAL_PLATFORMS: readonly Platform[] = ['facebook', 'instagram', 'facebook_personal', 'instagram_personal']
+export const isSocialPlatform = (p: Platform) => SOCIAL_PLATFORMS.includes(p)
+export const isInstagramPlatform = (p: Platform) => p === 'instagram' || p === 'instagram_personal'
+
 export const PLATFORM_LABEL: Record<Platform, string> = {
-  facebook: 'Facebook',
-  instagram: 'Instagram',
+  facebook: 'Facebook Page',
+  instagram: 'Instagram Bisnis',
+  facebook_personal: 'Profil Facebook',
+  instagram_personal: 'Instagram Pribadi',
   olx: 'OLX',
   rumah123: 'Rumah123',
 }
@@ -15,6 +28,8 @@ export const PLATFORM_LABEL: Record<Platform, string> = {
 export const PLATFORM_LINK: Record<Platform, string> = {
   facebook: 'https://www.facebook.com/',
   instagram: 'https://www.instagram.com/',
+  facebook_personal: 'https://www.facebook.com/',
+  instagram_personal: 'https://www.instagram.com/',
   olx: 'https://www.olx.co.id/',
   rumah123: 'https://www.rumah123.com/',
 }
@@ -72,6 +87,10 @@ export interface Campaign {
   contact_phone: string | null
   listing_label: string | null
   listing_url: string | null
+  /** Slug halaman listing publik (/p/<slug>); null = halaman publik nonaktif. */
+  public_slug?: string | null
+  /** URL lengkap halaman listing publik, dihitung oleh API. */
+  listing_page_url?: string | null
   status: CampaignStatus
   created_at: string
   updated_at: string

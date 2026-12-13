@@ -7,6 +7,7 @@ import { env } from './env'
 import { campaigns } from './routes/campaigns'
 import { groups } from './routes/groups'
 import { internal } from './routes/internal'
+import { listing } from './routes/listing'
 import { media } from './routes/media'
 import { platforms } from './routes/platforms'
 import { posts } from './routes/posts'
@@ -30,6 +31,8 @@ export const app = new Hono()
   .route('/platforms', platforms)
   .route('/groups', groups)
   .route('/internal', internal)
+  // Halaman listing publik. Di Vercel juga dipasang di /p (lihat src/vercel.ts) agar URL-nya https://<domain>/p/<slug>.
+  .route('/p', listing)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 

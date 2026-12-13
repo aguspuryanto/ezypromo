@@ -5,8 +5,10 @@
  */
 import { Hono } from 'hono'
 import { app } from './app'
+import { listing } from './routes/listing'
 
-const vercelApp = new Hono().route('/api', app)
+// /p/* diteruskan ke service ini oleh rewrite di vercel.json (halaman listing publik).
+const vercelApp = new Hono().route('/api', app).route('/p', listing)
 vercelApp.notFound((c) => c.json({ error: 'Not found' }, 404))
 
 export default vercelApp

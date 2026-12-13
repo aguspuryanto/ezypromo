@@ -35,9 +35,11 @@ Prinsip keamanan:
 3. **Publisher** memproses setiap jadwal yang diklaim:
    - **Facebook**: `/{page-id}/photos` jika ada gambar, atau `/{page-id}/feed` jika tidak.
    - **Instagram**: `/{ig-id}/media` lalu `/{ig-id}/media_publish`. Wajib ada gambar dengan URL publik.
-   - **OLX / Rumah123**, atau akun Meta yang belum terhubung: status menjadi `manual_required` sebagai pengingat.
+   - **Profil Facebook / Instagram pribadi** (tidak ada API publikasi dari Meta), **OLX / Rumah123**, atau akun Meta yang belum terhubung: status menjadi `manual_required` sebagai pengingat.
    - Jika gagal: dicoba ulang hingga 3 kali dengan jeda 10, lalu 20 menit, kemudian berstatus `failed`. Semua kejadian dicatat di `publication_logs`.
 4. **Antrean Publikasi**: salin caption, buka platform, tandai selesai, batalkan, coba lagi, atau ekspor CSV.
+5. **Kit Bagikan** (profil Facebook, Instagram pribadi, dan FB/IG yang belum terhubung): di HP, foto kampanye + caption dikirim ke share sheet bawaan (Web Share API) lalu pengguna memilih aplikasi Facebook/Instagram; caption otomatis disalin karena aplikasi Meta mengabaikan teks dari share sheet. Di komputer: unduh foto, salin caption, buka platform.
+6. **Halaman listing publik** `/p/<slug>` (opt-in per kampanye): foto, spesifikasi, harga, tombol WhatsApp, dan tag Open Graph agar link tampil sebagai kartu bergambar saat dibagikan ke profil, grup, atau WhatsApp. Dirender server oleh API; di Vercel, `/p/*` di-rewrite ke service `api`.
 
 ## Menjalankan secara lokal
 
@@ -87,7 +89,7 @@ Instagram mengambil gambar dari URL publik. Karena itu bucket `campaign-media` d
 
 Satu project Vercel dengan [Services](https://vercel.com/docs/services) (Beta), dikonfigurasi di [vercel.json](vercel.json):
 - service `web` (`apps/web`, Nuxt) melayani `/`;
-- service `api` (`apps/api`, Hono, entry [src/vercel.ts](apps/api/src/vercel.ts)) melayani `/api/*`.
+- service `api` (`apps/api`, Hono, entry [src/vercel.ts](apps/api/src/vercel.ts)) melayani `/api/*` dan halaman listing publik `/p/*`.
 
 Frontend dan API berada di satu domain, jadi tidak ada CORS, dan keduanya selalu ter-deploy bersama.
 
@@ -134,6 +136,8 @@ Frontend dan API berada di satu domain, jadi tidak ada CORS, dan keduanya selalu
 | GET | `/platforms` | Akun terhubung + status konfigurasi Meta |
 | GET | `/platforms/meta/connect` → `/platforms/meta/callback` | OAuth Meta |
 | DELETE | `/platforms/:id` | Putuskan akun (token ikut terhapus) |
+| POST | `/campaigns/:id/public-page` | Aktifkan/nonaktifkan halaman listing publik (`{ enabled }`) |
+| GET | `/p/:slug` | Halaman listing publik (HTML, tanpa login) |
 | POST | `/internal/run-due` | Untuk cron, memerlukan header `x-cron-secret` |
 
-Semua endpoint, kecuali `/health`, callback OAuth, dan `/internal/*`, memerlukan `Authorization: Bearer <Supabase JWT>`.
+Semua endpoint, kecuali `/health`, callback OAuth, `/p/*`, dan `/internal/*`, memerlukan `Authorization: Bearer <Supabase JWT>`.

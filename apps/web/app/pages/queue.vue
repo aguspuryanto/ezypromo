@@ -3,6 +3,7 @@ import {
   PLATFORM_LABEL,
   PLATFORM_LINK,
   isApiPlatform,
+  isSocialPlatform,
   POST_STATUSES,
   POST_STATUS_LABEL,
   type Campaign,
@@ -25,6 +26,7 @@ const connectedPlatforms = ref<Set<string>>(new Set())
 const detail = ref<ScheduledPost | null>(null)
 const groups = ref<FacebookGroup[]>([])
 const groupPost = ref<ScheduledPost | null>(null)
+const sharePost = ref<ScheduledPost | null>(null)
 
 const activeGroups = computed(() => groups.value.filter((g) => g.active))
 
@@ -134,7 +136,7 @@ onMounted(async () => {
     <div class="heading">
       <div>
         <h1>Antrean publikasi</h1>
-        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang. Jadwal Facebook bisa dibagikan ke grup lewat tombol <b>Grup FB</b>.</p>
+        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang. Untuk profil Facebook dan Instagram pribadi, pakai <b>Bagikan</b> (dari HP: foto + caption langsung ke aplikasi). Jadwal Facebook Page bisa dibagikan ke grup lewat tombol <b>Grup FB</b>.</p>
       </div>
       <button class="outline" @click="exportCsv">↓ Ekspor CSV</button>
     </div>
@@ -183,7 +185,14 @@ onMounted(async () => {
                   >
                     {{ publishingId === p.id ? 'Memposting…' : `Post ${PLATFORM_LABEL[p.platform]}` }}
                   </button>
-                  <button class="outline small" @click="openPlatform(p)">Buka</button>
+                  <button
+                    v-if="isSocialPlatform(p.platform)"
+                    :class="canAutoPost(p) ? 'outline small' : 'primary small'"
+                    @click="sharePost = p"
+                  >
+                    Bagikan
+                  </button>
+                  <button v-else class="outline small" @click="openPlatform(p)">Buka</button>
                   <button class="primary small" @click="setStatus(p, 'published', 'Ditandai selesai.')">Selesai</button>
                   <button class="outline small" @click="setStatus(p, 'cancelled', 'Jadwal dibatalkan.')">Batal</button>
                 </template>
@@ -204,6 +213,7 @@ onMounted(async () => {
       </div>
     </div>
     <PostDetail v-if="detail" :post="detail" @close="detail = null" @changed="detail = null; load()" />
+    <ShareKitModal v-if="sharePost" :post="sharePost" @close="sharePost = null" @changed="sharePost = null; load()" />
     <GroupShareModal
       v-if="groupPost"
       :post="groupPost"

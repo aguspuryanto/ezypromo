@@ -174,5 +174,22 @@ export function buildCaption(c: CaptionCampaign, day: number, platform: Platform
     c.hashtags?.trim() || DEFAULT_TAGS,
   ].join('\n')
 
-  return platform === 'instagram' ? caption.slice(0, INSTAGRAM_MAX) : caption
+  const isInstagram = platform === 'instagram' || platform === 'instagram_personal'
+  return isInstagram ? caption.slice(0, INSTAGRAM_MAX) : caption
+}
+
+/** Isi halaman listing publik, disusun dari data yang sama dengan caption. */
+export function listingContent(c: CaptionCampaign) {
+  const pot = lines(c.potentials)
+  return {
+    title: c.property_title,
+    typeLabel: PROPERTY_TYPE_LABEL[c.property_type],
+    price: priceLine(c),
+    pricePerM2: c.price_idr && c.land_area_m2 ? `± ${formatRupiah(pricePerM2(c.price_idr, c.land_area_m2))}/m²` : null,
+    intro: intro(c),
+    specs: specs(c),
+    potentials: pot,
+    closing: closing(c),
+    contact: contactLines(c),
+  }
 }

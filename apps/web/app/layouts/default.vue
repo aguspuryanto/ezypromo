@@ -36,6 +36,7 @@ async function logout() {
       <div class="side-note">
         <b>Mode publikasi</b><br />
         Facebook/Instagram: otomatis via Meta Graph API setelah akun terhubung.<br /><br />
+        Profil Facebook & Instagram pribadi: Kit Bagikan (dari HP langsung ke aplikasi).<br /><br />
         OLX/Rumah123: antrean manual dengan pengingat.
       </div>
     </aside>

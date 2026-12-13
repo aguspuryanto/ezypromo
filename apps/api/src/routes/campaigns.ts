@@ -4,13 +4,16 @@ import {
   PLATFORMS,
   PROPERTY_TYPES,
   formatRupiah,
+  slugify,
   type Campaign,
 } from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { env } from '../env'
+import { listingPageUrl, withListingUrl } from '../lib/listing'
 import { buildSchedule } from '../lib/schedule'
 import { check, checkMaybe, supabase } from '../lib/supabase'
 import { requireAuth, type AppEnv } from '../middleware/auth'
@@ -89,7 +92,7 @@ export const campaigns = new Hono<AppEnv>()
         .eq('owner_id', c.get('userId'))
         .order('created_at', { ascending: false }),
     )
-    return c.json(data)
+    return c.json(data.map(withListingUrl))
   })
 
   .post('/', zValidator('json', campaignInput), async (c) => {
@@ -108,7 +111,7 @@ export const campaigns = new Hono<AppEnv>()
     const media = check(
       await supabase.from('media_assets').select('*').eq('campaign_id', campaign.id).order('sort_order'),
     )
-    return c.json({ ...campaign, media })
+    return c.json({ ...withListingUrl(campaign), media })
   })
 
   .patch('/:id', zValidator('json', campaignInput.partial()), async (c) => {
@@ -127,6 +130,28 @@ export const campaigns = new Hono<AppEnv>()
     }
     checkMaybe(await supabase.from('campaigns').delete().eq('id', campaign.id))
     return c.body(null, 204)
+  })
+
+  /** Aktifkan/nonaktifkan halaman listing publik /p/<slug>. Slug dibuat sekali dan dipakai ulang. */
+  .post('/:id/public-page', zValidator('json', z.object({ enabled: z.boolean() })), async (c) => {
+    const campaign = await getOwnedCampaign(c.get('userId'), c.req.param('id'))
+    if (!c.req.valid('json').enabled) {
+      checkMaybe(await supabase.from('campaigns').update({ public_slug: null }).eq('id', campaign.id))
+      return c.json({ public_slug: null, listing_page_url: null })
+    }
+    if (campaign.public_slug) {
+      return c.json({ public_slug: campaign.public_slug, listing_page_url: listingPageUrl(campaign.public_slug) })
+    }
+
+    const base = slugify(campaign.property_title) || 'listing'
+    for (let i = 0; i < 5; i++) {
+      // Akhiran acak: slug tidak bisa ditebak dari judul saja, dan bentrok antar-pengguna praktis mustahil.
+      const slug = `${base}-${randomBytes(3).toString('hex')}`
+      const { error } = await supabase.from('campaigns').update({ public_slug: slug }).eq('id', campaign.id)
+      if (!error) return c.json({ public_slug: slug, listing_page_url: listingPageUrl(slug) })
+      if (error.code !== '23505') throw new HTTPException(500, { message: error.message })
+    }
+    throw new HTTPException(500, { message: 'Gagal membuat alamat halaman listing, coba lagi.' })
   })
 
   /** Buat ulang jadwal: ganti posting yang belum terbit, pertahankan yang sudah terbit/diproses. */

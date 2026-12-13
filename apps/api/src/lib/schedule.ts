@@ -3,17 +3,20 @@ import { TZ, TZ_OFFSET } from '../env'
 
 const TIMES = ['09:00', '12:30', '19:00']
 
-/** Rotasi kanal 4 harian (sama dengan prototype). */
+/**
+ * Rotasi kanal 4 harian. Akun pribadi (profil FB, IG pribadi) masing-masing sekali per 4 hari
+ * agar teman/pengikut tidak merasa dibanjiri; kanal yang tidak dipilih pengguna disaring di buildSchedule.
+ */
 function platformsForDay(day: number): Platform[] {
   switch (day % 4) {
     case 1:
       return ['facebook', 'instagram']
     case 2:
-      return ['olx']
+      return ['olx', 'facebook_personal']
     case 3:
       return ['facebook', 'rumah123']
     default:
-      return ['instagram']
+      return ['instagram', 'instagram_personal']
   }
 }
 

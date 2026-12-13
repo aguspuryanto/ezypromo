@@ -7,7 +7,8 @@ const toast = useToast()
 const campaigns = ref<Campaign[]>([])
 const posts = ref<ScheduledPost[]>([])
 const campaignId = ref('')
-const generating = ref(false)
+const scheduling = ref(false)
+const selectedCampaign = computed(() => campaigns.value.find((x) => x.id === campaignId.value) ?? null)
 
 const today = dateKey(new Date())
 const monthStart = `${today.slice(0, 8)}01`
@@ -44,20 +45,14 @@ async function loadPosts() {
   }
 }
 
-async function generate() {
-  const c = campaigns.value.find((x) => x.id === campaignId.value)
-  if (!c) return toast.show('Pilih kampanye terlebih dahulu.', 'error')
-  if (!confirm(`Buat ulang jadwal 30 hari untuk "${c.name}"? Jadwal yang belum terbit akan diganti.`)) return
-  generating.value = true
-  try {
-    const res = await api<{ created: number }>(`/campaigns/${c.id}/schedule`, { method: 'POST', body: {} })
-    toast.show(`${res.created} jadwal dibuat.`)
-    await loadPosts()
-  } catch (e) {
-    toast.error(e)
-  } finally {
-    generating.value = false
-  }
+function generate() {
+  if (!selectedCampaign.value) return toast.show('Pilih kampanye terlebih dahulu.', 'error')
+  scheduling.value = true
+}
+
+async function onScheduled() {
+  scheduling.value = false
+  await loadPosts()
 }
 
 watch(campaignId, loadPosts)
@@ -80,9 +75,7 @@ onMounted(async () => {
         <h1>Kalender 30 hari</h1>
         <p>Jadwal konten berdasarkan tanggal dan platform (WIB).</p>
       </div>
-      <button class="outline" :disabled="generating || !campaignId" @click="generate">
-        {{ generating ? 'Membuat…' : '↻ Buat ulang jadwal 30 hari' }}
-      </button>
+      <button class="outline" :disabled="!campaignId" @click="generate">↻ Buat ulang jadwal</button>
     </div>
     <div class="notice">
       Membuat ulang jadwal mengganti antrean yang belum terbit untuk kampanye terpilih. Konten yang sudah terbit tetap
@@ -113,5 +106,6 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <ScheduleDialog v-if="scheduling && selectedCampaign" :campaign="selectedCampaign" @close="scheduling = false" @done="onScheduled" />
   </section>
 </template>

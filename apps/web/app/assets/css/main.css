@@ -5,6 +5,14 @@ a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:650}
 button:disabled{opacity:.55;cursor:not-allowed}
+a.button{display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer}
+a.button.small{padding:6px 10px;font-size:12px;border-radius:8px}
+.share-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 4px}
+.share-photos a{position:relative;display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.share-photos img{width:100%;height:84px;object-fit:cover;display:block}
+.share-photos span{position:absolute;left:4px;bottom:4px;background:#0c1a2dcc;color:#fff;font-size:10px;padding:2px 6px;border-radius:6px}
+.share-step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+.share-step h4{margin:0 0 6px;font-size:14px}
 .app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
 .side{background:var(--navy);color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:25px}
 .brand{display:flex;gap:11px;align-items:center;padding:0 8px}

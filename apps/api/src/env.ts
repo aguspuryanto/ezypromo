@@ -21,6 +21,8 @@ const schema = z.object({
   /** Opsional: Configuration ID dari Facebook Login for Business (menggantikan daftar scope). */
   META_LOGIN_CONFIG_ID: z.string().default(''),
   MEDIA_BUCKET: z.string().default('campaign-media'),
+  /** Opsional: basis URL halaman listing publik. Default: API_PUBLIC_URL tanpa akhiran /api. */
+  LISTING_BASE_URL: z.string().url().or(z.literal('')).default(''),
 })
 
 const parsed = schema.safeParse(process.env)
