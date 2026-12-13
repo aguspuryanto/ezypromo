@@ -35,14 +35,20 @@ export function signState(data: Record<string, unknown>, ttlSeconds = 600): stri
   return `${payload}.${hmac(payload)}`
 }
 
-export function verifyState<T extends Record<string, unknown>>(state: string): T | null {
+export type StateResult<T> =
+  | { ok: true; data: T }
+  /** signature = ditandatangani dengan kunci lain (TOKEN_ENCRYPTION_KEY berbeda), expired = lewat masa berlaku. */
+  | { ok: false; reason: 'format' | 'signature' | 'expired' }
+
+export function verifyState<T extends Record<string, unknown>>(state: string): StateResult<T> {
   const [payload, sig] = state.split('.')
-  if (!payload || !sig || !safeEqual(sig, hmac(payload))) return null
+  if (!payload || !sig) return { ok: false, reason: 'format' }
+  if (!safeEqual(sig, hmac(payload))) return { ok: false, reason: 'signature' }
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-    if (typeof data.exp !== 'number' || data.exp < Date.now()) return null
-    return data as T
+    if (typeof data.exp !== 'number' || data.exp < Date.now()) return { ok: false, reason: 'expired' }
+    return { ok: true, data: data as T }
   } catch {
-    return null
+    return { ok: false, reason: 'format' }
   }
 }

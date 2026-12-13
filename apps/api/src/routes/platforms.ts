@@ -66,11 +66,26 @@ export const platforms = new Hono<AppEnv>()
 
   /** Callback OAuth Meta (dipanggil browser, tanpa header Authorization). */
   .get('/meta/callback', async (c) => {
-    const { code, state, error_description } = c.req.query()
-    if (error_description) return c.redirect(settingsUrl({ meta: 'error', message: error_description }))
+    const { code, state, error, error_reason, error_description } = c.req.query()
+    if (error || error_description) {
+      return c.redirect(settingsUrl({ meta: 'error', message: error_description || error_reason || error || 'Ditolak oleh Meta' }))
+    }
+    if (!state) return c.redirect(settingsUrl({ meta: 'error', message: 'Meta tidak mengembalikan state OAuth.' }))
 
-    const parsed = state ? verifyState<{ uid: string }>(state) : null
-    if (!code || !parsed?.uid) return c.redirect(settingsUrl({ meta: 'error', message: 'State OAuth tidak valid' }))
+    const verified = verifyState<{ uid: string }>(state)
+    if (!verified.ok || !verified.data.uid) {
+      const reason = verified.ok ? 'format' : verified.reason
+      console.warn(`[meta callback] state ditolak: ${reason}`)
+      const message = {
+        expired: 'Sesi menghubungkan Meta kedaluwarsa (lebih dari 10 menit). Klik "Hubungkan akun Meta" lagi.',
+        signature:
+          'State OAuth dibuat oleh server lain. Pastikan META_REDIRECT_URI mengarah ke server yang sama dengan tempat Anda membuka aplikasi, dan TOKEN_ENCRYPTION_KEY di semua server sama.',
+        format: 'State OAuth tidak valid. Klik "Hubungkan akun Meta" lagi.',
+      }[reason]
+      return c.redirect(settingsUrl({ meta: 'error', message }))
+    }
+    if (!code) return c.redirect(settingsUrl({ meta: 'error', message: 'Meta tidak mengirim kode otorisasi.' }))
+    const parsed = verified.data
 
     try {
       const userToken = await exchangeCodeForLongLivedToken(code)
