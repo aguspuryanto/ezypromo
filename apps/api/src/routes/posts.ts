@@ -1,4 +1,4 @@
-import { PLATFORM_LABEL, POST_STATUSES, POST_STATUS_LABEL, type Platform, type PostStatus } from '@ezypromo/shared'
+import { PLATFORM_LABEL, POST_STATUSES, POST_STATUS_LABEL, type Platform, type PostStatus, type ScheduledPost } from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -225,14 +225,20 @@ export const posts = new Hono<AppEnv>()
       throw new HTTPException(409, { message: 'Posting sudah terbit.' })
     }
 
-    const updated = check(
+    // Publikasi manual = percobaan baru: attempts mulai dari 1 sehingga, bila gagal, publisher
+    // menjadwalkan retry dengan jeda normal (10, lalu 20 menit) seperti jadwal dari cron.
+    // processing_started_at diisi agar posting yang macet (mis. fungsi timeout) diklaim ulang oleh cron.
+    // Filter status membuat klaim ini atomik: klik ganda atau cron yang berjalan bersamaan tidak memposting dua kali.
+    const updated = checkMaybe(
       await supabase
         .from('scheduled_posts')
-        .update({ status: 'processing' })
+        .update({ status: 'processing', attempts: 1, processing_started_at: new Date().toISOString() })
         .eq('id', post.id)
+        .not('status', 'in', '(processing,published)')
         .select()
-        .single(),
+        .maybeSingle(),
     )
-    const result = await publishOne(updated as any)
+    if (!updated) throw new HTTPException(409, { message: 'Posting sedang diproses atau sudah terbit.' })
+    const result = await publishOne(updated as ScheduledPost)
     return c.json({ result })
   })
