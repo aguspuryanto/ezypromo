@@ -4,6 +4,7 @@ import {
   PLATFORMS,
   PROPERTY_TYPES,
   formatRupiah,
+  normalizeTags,
   slugify,
   type Campaign,
 } from '@ezypromo/shared'
@@ -13,6 +14,7 @@ import { HTTPException } from 'hono/http-exception'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { env } from '../env'
+import { planGroupTasks, postsWithGroupShares } from '../lib/groupSchedule'
 import { listingPageUrl, withListingUrl } from '../lib/listing'
 import { buildSchedule } from '../lib/schedule'
 import { check, checkMaybe, supabase } from '../lib/supabase'
@@ -53,6 +55,7 @@ const campaignInput = z.object({
     .or(z.literal(''))
     .transform((v) => (v ? v : null)),
   hashtags: optionalText,
+  group_tags: z.array(z.string().max(100)).max(20).transform((tags) => normalizeTags(tags)).optional(),
   status: z.enum(CAMPAIGN_STATUSES).default('active'),
 })
 
@@ -171,26 +174,37 @@ export const campaigns = new Hono<AppEnv>()
         .order('sort_order'),
     )
 
-    const rows = buildSchedule(campaign, {
+    const built = buildSchedule(campaign, {
       startDate: input.startDate,
       days: input.days,
       platforms: input.platforms,
       imageIds: images.map((m) => m.id),
     })
 
-    checkMaybe(
-      await supabase
-        .from('scheduled_posts')
-        .delete()
-        .eq('campaign_id', campaign.id)
-        .in('status', REPLACEABLE)
-        // Jadwal yang sudah terbit di sebagian akun dipertahankan (akan dilanjutkan, bukan diulang).
-        .eq('published_targets', '{}'),
-    )
+    // Jadwal yang sudah terbit di sebagian akun atau sudah dibagikan ke sebagian grup dipertahankan
+    // (dilanjutkan, bukan diulang), agar riwayatnya tidak hilang.
+    const withShares = await postsWithGroupShares(campaign.id)
+    let replace = supabase
+      .from('scheduled_posts')
+      .delete()
+      .eq('campaign_id', campaign.id)
+      .in('status', REPLACEABLE)
+      .eq('published_targets', '{}')
+    if (withShares.length) replace = replace.not('id', 'in', `(${withShares.join(',')})`)
+    checkMaybe(await replace)
+
+    const { rows, groupCount } = await planGroupTasks(userId, campaign, built)
     if (rows.length) checkMaybe(await supabase.from('scheduled_posts').insert(rows))
     if (campaign.status !== 'active') {
       checkMaybe(await supabase.from('campaigns').update({ status: 'active' }).eq('id', campaign.id))
     }
 
-    return c.json({ created: rows.length })
+    const groupTasks = rows.filter((r) => r.platform === 'facebook_group').length
+    const groupWarning =
+      built.some((r) => r.platform === 'facebook_group') && !groupCount
+        ? campaign.group_tags?.length
+          ? `Tidak ada grup aktif dengan label ${campaign.group_tags.join(', ')}; tugas grup dilewati.`
+          : 'Belum ada grup Facebook aktif; tugas grup dilewati. Tambahkan grup di Integrasi Platform.'
+        : null
+    return c.json({ created: rows.length, groupTasks, groupWarning })
   })

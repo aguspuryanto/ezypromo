@@ -50,9 +50,14 @@ async function toManual(post: ScheduledPost, reason: string) {
 }
 
 export async function publishOne(post: ScheduledPost): Promise<'published' | 'manual' | 'retry' | 'failed'> {
-  // OLX & Rumah123: tidak ada API resmi -> jadikan tugas manual (pengingat).
+  // Tanpa API resmi (grup FB, akun pribadi, OLX, Rumah123) -> jadikan tugas manual (pengingat).
   if (!isApiPlatform(post.platform)) {
-    await toManual(post, 'Saatnya posting manual di platform ini.')
+    const groups = post.target_group_ids?.length
+    const reason =
+      post.platform === 'facebook_group'
+        ? `Saatnya posting ke ${groups ? `${groups} ` : ''}grup Facebook.`
+        : 'Saatnya posting manual di platform ini.'
+    await toManual(post, reason)
     return 'manual'
   }
 

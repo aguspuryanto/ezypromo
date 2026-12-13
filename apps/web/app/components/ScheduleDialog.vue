@@ -6,13 +6,16 @@ const emit = defineEmits<{ close: []; done: [created: number] }>()
 const { api } = useApi()
 const toast = useToast()
 
-/** Pilihan kanal diingat di browser agar tidak perlu dicentang ulang tiap kampanye. */
-const STORAGE_KEY = 'ezypromo.schedule.platforms'
+/**
+ * Kanal yang dimatikan pengguna diingat di browser. Yang disimpan adalah kanal yang TIDAK dipilih,
+ * sehingga kanal baru (fitur berikutnya) otomatis tercentang.
+ */
+const STORAGE_KEY = 'ezypromo.schedule.excluded'
 
 function savedPlatforms(): Platform[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    if (Array.isArray(saved)) return saved.filter((p): p is Platform => (PLATFORMS as readonly string[]).includes(p))
+    const excluded = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    if (Array.isArray(excluded)) return PLATFORMS.filter((p) => !excluded.includes(p))
   } catch {}
   return [...PLATFORMS]
 }
@@ -25,6 +28,7 @@ const saving = ref(false)
 function hint(p: Platform) {
   if (isApiPlatform(p)) return 'otomatis jika akun terhubung'
   if (PERSONAL_PLATFORMS.includes(p)) return 'berbantuan: Kit Bagikan'
+  if (p === 'facebook_group') return 'berbantuan: rotasi grup harian'
   return 'manual'
 }
 
@@ -32,12 +36,16 @@ async function submit() {
   if (!platforms.value.length) return toast.show('Pilih minimal satu kanal.', 'error')
   saving.value = true
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(platforms.value))
-    const res = await api<{ created: number }>(`/campaigns/${props.campaign.id}/schedule`, {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(PLATFORMS.filter((p) => !platforms.value.includes(p))))
+    const res = await api<{ created: number; groupTasks: number; groupWarning: string | null }>(`/campaigns/${props.campaign.id}/schedule`, {
       method: 'POST',
       body: { platforms: platforms.value, startDate: startDate.value, days: days.value },
     })
-    toast.show(`${res.created} jadwal dibuat. Periksa kalender dan antrean publikasi.`)
+    if (res.groupWarning) toast.show(`${res.created} jadwal dibuat. ${res.groupWarning}`, 'error')
+    else
+      toast.show(
+        `${res.created} jadwal dibuat${res.groupTasks ? `, termasuk ${res.groupTasks} tugas grup` : ''}. Periksa kalender dan antrean.`,
+      )
     emit('done', res.created)
   } catch (e) {
     toast.error(e)

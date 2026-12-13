@@ -39,6 +39,20 @@ async function load() {
 }
 
 const count = (s: ScheduledPost['status']) => posts.value.filter((p) => p.status === s).length
+
+/** Pengingat: tugas Grup Facebook hari ini yang belum selesai, dan jumlah grup yang belum diposting. */
+const groupToday = computed(() => {
+  const today = dateKey(new Date())
+  const tasks = posts.value.filter(
+    (p) => p.platform === 'facebook_group' && dateKey(p.scheduled_at) <= today && ['scheduled', 'manual_required'].includes(p.status),
+  )
+  const remaining = tasks.reduce((sum, p) => {
+    const shared = new Set((p.group_post_shares ?? []).map((s) => s.group_id))
+    return sum + (p.target_group_ids ?? []).filter((id) => !shared.has(id)).length
+  }, 0)
+  const overdue = tasks.filter((p) => dateKey(p.scheduled_at) < today).length
+  return { tasks: tasks.length, remaining, overdue }
+})
 const upcoming = computed(() =>
   posts.value.filter((p) => !['published', 'cancelled'].includes(p.status)).slice(0, 6),
 )
@@ -86,6 +100,13 @@ onMounted(load)
       <div class="card"><div class="label">SUDAH SELESAI</div><div class="metric">{{ count('published') }}</div><div class="muted">sudah tayang</div></div>
     </div>
 
+    <div v-if="groupToday.tasks" class="notice" style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <span>
+        <b>Tugas grup Facebook hari ini:</b> {{ groupToday.remaining }} grup belum diposting
+        ({{ groupToday.tasks }} tugas{{ groupToday.overdue ? `, ${groupToday.overdue} terlewat dari hari sebelumnya` : '' }}).
+      </span>
+      <NuxtLink to="/queue" class="button primary small">Buka antrean</NuxtLink>
+    </div>
     <div class="panel" style="margin-bottom: 16px">
       <h3>Status kanal</h3>
       <div class="platforms">

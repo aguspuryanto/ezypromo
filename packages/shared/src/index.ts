@@ -1,4 +1,12 @@
-export const PLATFORMS = ['facebook', 'instagram', 'facebook_personal', 'instagram_personal', 'olx', 'rumah123'] as const
+export const PLATFORMS = [
+  'facebook',
+  'instagram',
+  'facebook_personal',
+  'instagram_personal',
+  'facebook_group',
+  'olx',
+  'rumah123',
+] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 /** Platform dengan API resmi yang didukung untuk autopublish. */
@@ -21,6 +29,7 @@ export const PLATFORM_LABEL: Record<Platform, string> = {
   instagram: 'Instagram Bisnis',
   facebook_personal: 'Profil Facebook',
   instagram_personal: 'Instagram Pribadi',
+  facebook_group: 'Grup Facebook',
   olx: 'OLX',
   rumah123: 'Rumah123',
 }
@@ -30,6 +39,7 @@ export const PLATFORM_LINK: Record<Platform, string> = {
   instagram: 'https://www.instagram.com/',
   facebook_personal: 'https://www.facebook.com/',
   instagram_personal: 'https://www.instagram.com/',
+  facebook_group: 'https://www.facebook.com/groups/feed/',
   olx: 'https://www.olx.co.id/',
   rumah123: 'https://www.rumah123.com/',
 }
@@ -91,6 +101,8 @@ export interface Campaign {
   public_slug?: string | null
   /** URL lengkap halaman listing publik, dihitung oleh API. */
   listing_page_url?: string | null
+  /** Label grup Facebook sasaran; kosong = semua grup aktif. */
+  group_tags?: string[]
   status: CampaignStatus
   created_at: string
   updated_at: string
@@ -124,6 +136,8 @@ export interface ScheduledPost {
   external_post_id: string | null
   /** Akun yang sudah berhasil diposting: { platform_account_id: external_post_id }. */
   published_targets?: Record<string, string>
+  /** Tugas Grup Facebook: grup yang dijadwalkan. Null = jadwal lama (semua grup aktif). */
+  target_group_ids?: string[] | null
   published_at: string | null
   last_error: string | null
   created_at: string
@@ -138,7 +152,52 @@ export interface FacebookGroup {
   name: string
   url: string
   active: boolean
+  /** Label, mis. ["Gresik", "Tanah"]. */
+  tags: string[]
   created_at: string
+}
+
+/** Pengaturan rotasi grup per pengguna. */
+export interface GroupSettings {
+  /** Maksimal grup per hari, dijumlah dari semua kampanye. */
+  group_daily_limit: number
+  /** Jeda minimal (hari) sebelum grup yang sama menerima kampanye yang sama lagi. */
+  group_repeat_days: number
+}
+
+export const DEFAULT_GROUP_SETTINGS: GroupSettings = { group_daily_limit: 10, group_repeat_days: 7 }
+
+export const GROUP_TAG_MAX = 10
+export const GROUP_TAG_LENGTH = 30
+
+/** Rapikan label: pisah koma, buang spasi berlebih, unik tanpa membedakan huruf besar/kecil, maks. 10. */
+export function normalizeTags(input: string | readonly string[]): string[] {
+  const parts = typeof input === 'string' ? input.split(',') : input
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of parts) {
+    const tag = raw.trim().replace(/\s+/g, ' ').slice(0, GROUP_TAG_LENGTH)
+    if (!tag || seen.has(tag.toLowerCase())) continue
+    seen.add(tag.toLowerCase())
+    out.push(tag)
+  }
+  return out.slice(0, GROUP_TAG_MAX)
+}
+
+/** Grup cocok dengan kampanye: kampanye tanpa label = semua grup; selain itu minimal satu label sama. */
+export function groupMatchesTags(groupTags: readonly string[], campaignTags: readonly string[] | null | undefined): boolean {
+  if (!campaignTags?.length) return true
+  const wanted = new Set(campaignTags.map((t) => t.toLowerCase()))
+  return groupTags.some((t) => wanted.has(t.toLowerCase()))
+}
+
+/**
+ * Variasi caption untuk satu grup: angka "hari" untuk buildCaption sehingga grup berbeda dalam satu tugas
+ * mendapat judul & kalimat pembuka berbeda (5 variasi), dan bergeser tiap tanggal.
+ */
+export function groupCaptionDay(scheduledAt: string, groupIndex: number): number {
+  const dayNumber = Math.floor(new Date(scheduledAt).getTime() / 86_400_000)
+  return ((dayNumber + groupIndex) % 5) + 1
 }
 
 export interface GroupPostShare {

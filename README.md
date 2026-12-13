@@ -39,7 +39,8 @@ Prinsip keamanan:
    - Jika gagal: dicoba ulang hingga 3 kali dengan jeda 10, lalu 20 menit, kemudian berstatus `failed`. Semua kejadian dicatat di `publication_logs`.
 4. **Antrean Publikasi**: salin caption, buka platform, tandai selesai, batalkan, coba lagi, atau ekspor CSV.
 5. **Kit Bagikan** (profil Facebook, Instagram pribadi, dan FB/IG yang belum terhubung): di HP, foto kampanye + caption dikirim ke share sheet bawaan (Web Share API) lalu pengguna memilih aplikasi Facebook/Instagram; caption otomatis disalin karena aplikasi Meta mengabaikan teks dari share sheet. Di komputer: unduh foto, salin caption, buka platform.
-6. **Halaman listing publik** `/p/<slug>` (opt-in per kampanye): foto, spesifikasi, harga, tombol WhatsApp, dan tag Open Graph agar link tampil sebagai kartu bergambar saat dibagikan ke profil, grup, atau WhatsApp. Dirender server oleh API; di Vercel, `/p/*` di-rewrite ke service `api`.
+6. **Rotasi grup Facebook** (kanal `facebook_group`, berbantuan karena Meta tidak punya API grup): satu tugas per hari berisi sebagian grup. Grup dipilih bergiliran ([groupRotation.ts](apps/api/src/lib/groupRotation.ts)) dengan aturan: hanya grup aktif yang labelnya cocok dengan **label sasaran kampanye** (kosong = semua grup), ± jumlah grup ÷ jeda per hari, jeda minimal sebelum grup yang sama menerima kampanye yang sama lagi, dan batas grup per hari lintas kampanye (keduanya diatur di Integrasi Platform). Di antrean, **Grup FB** menyalin caption dengan judul & kalimat pembuka berbeda tiap grup, opsional dengan link listing; tugas selesai otomatis setelah semua grup sasaran ditandai. Dashboard menampilkan pengingat tugas grup hari ini.
+7. **Halaman listing publik** `/p/<slug>` (opt-in per kampanye): foto, spesifikasi, harga, tombol WhatsApp, dan tag Open Graph agar link tampil sebagai kartu bergambar saat dibagikan ke profil, grup, atau WhatsApp. Dirender server oleh API; di Vercel, `/p/*` di-rewrite ke service `api`.
 
 ## Menjalankan secara lokal
 
@@ -138,6 +139,10 @@ Frontend dan API berada di satu domain, jadi tidak ada CORS, dan keduanya selalu
 | DELETE | `/platforms/:id` | Putuskan akun (token ikut terhapus) |
 | POST | `/campaigns/:id/public-page` | Aktifkan/nonaktifkan halaman listing publik (`{ enabled }`) |
 | GET | `/p/:slug` | Halaman listing publik (HTML, tanpa login) |
+| GET/POST | `/groups`, `/groups/bulk` | Daftar / tambah / impor massal grup Facebook (dengan `tags`) |
+| PATCH/DELETE | `/groups/:id` | Ubah nama, URL, label, aktif / hapus grup |
+| GET/PUT | `/groups/settings` | Pengaturan rotasi: `group_daily_limit`, `group_repeat_days` |
+| PUT/DELETE | `/posts/:id/groups/:groupId` | Tandai / batalkan tanda sudah diposting ke grup |
 | POST | `/internal/run-due` | Untuk cron, memerlukan header `x-cron-secret` |
 
 Semua endpoint, kecuali `/health`, callback OAuth, `/p/*`, dan `/internal/*`, memerlukan `Authorization: Bearer <Supabase JWT>`.

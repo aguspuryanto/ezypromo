@@ -56,16 +56,22 @@ function openPlatform(p: ScheduledPost) {
   window.open(PLATFORM_LINK[p.platform], '_blank', 'noopener')
 }
 
+/** Tugas Grup Facebook; jadwal Facebook Page lama hanya jika sudah punya catatan grup (riwayat). */
 function canShareToGroups(p: ScheduledPost) {
-  return p.platform === 'facebook' && !['cancelled', 'processing'].includes(p.status)
+  if (['cancelled', 'processing'].includes(p.status)) return false
+  return p.platform === 'facebook_group' || (p.platform === 'facebook' && Boolean(p.group_post_shares?.length))
 }
-
-/** Jumlah grup aktif yang sudah dibagikan untuk posting ini. */
+/** Grup sasaran yang masih aktif: hasil rotasi untuk tugas grup, atau semua grup aktif untuk jadwal lama. */
+function groupTargets(p: ScheduledPost) {
+  if (p.platform !== 'facebook_group' || !p.target_group_ids) return activeGroups.value
+  const ids = new Set(p.target_group_ids)
+  return activeGroups.value.filter((g) => ids.has(g.id))
+}
+/** Jumlah grup sasaran yang sudah dibagikan untuk posting ini. */
 function groupsDone(p: ScheduledPost) {
   const shared = new Set((p.group_post_shares ?? []).map((s) => s.group_id))
-  return activeGroups.value.filter((g) => shared.has(g.id)).length
+  return groupTargets(p).filter((g) => shared.has(g.id)).length
 }
-
 function canAutoPost(p: ScheduledPost) {
   return isApiPlatform(p.platform) && connectedPlatforms.value.has(p.platform)
 }
@@ -136,7 +142,7 @@ onMounted(async () => {
     <div class="heading">
       <div>
         <h1>Antrean publikasi</h1>
-        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang. Untuk profil Facebook dan Instagram pribadi, pakai <b>Bagikan</b> (dari HP: foto + caption langsung ke aplikasi). Jadwal Facebook Page bisa dibagikan ke grup lewat tombol <b>Grup FB</b>.</p>
+        <p>Salin caption, buka platform, lalu tandai setelah berhasil tayang. Untuk profil Facebook dan Instagram pribadi, pakai <b>Bagikan</b> (dari HP: foto + caption langsung ke aplikasi). Tugas <b>Grup Facebook</b> berisi grup hasil rotasi harian; buka lewat tombol <b>Grup FB</b>.</p>
       </div>
       <button class="outline" @click="exportCsv">↓ Ekspor CSV</button>
     </div>
@@ -160,8 +166,9 @@ onMounted(async () => {
             <td>
               <a href="#" @click.prevent="detail = p">{{ p.caption.slice(0, 72) }}…</a>
               <div v-if="p.last_error && p.status !== 'published'" class="error-text">{{ p.last_error }}</div>
-              <small v-if="p.platform === 'facebook' && activeGroups.length" class="muted">
-                Grup FB: {{ groupsDone(p) }}/{{ activeGroups.length }}
+              <small v-if="canShareToGroups(p) || p.platform === 'facebook_group'" class="muted">
+                Grup: {{ groupsDone(p) }}/{{ groupTargets(p).length }}
+                <template v-if="p.platform === 'facebook_group'">— {{ groupTargets(p).map((g) => g.name).join(', ') }}</template>
               </small>
             </td>
             <td><span class="pill" :class="pillClass(p.status)">{{ POST_STATUS_LABEL[p.status] }}</span></td>
@@ -170,11 +177,11 @@ onMounted(async () => {
                 <button class="outline small" @click="copyCaption(p)">Salin</button>
                 <button
                   v-if="canShareToGroups(p)"
-                  class="outline small"
-                  :title="activeGroups.length ? 'Posting berbantuan ke grup Facebook' : 'Tambahkan grup di Integrasi Platform'"
+                  :class="p.platform === 'facebook_group' ? 'primary small' : 'outline small'"
+                  title="Posting berbantuan ke grup Facebook"
                   @click="groupPost = p"
                 >
-                  Grup FB{{ activeGroups.length ? ` ${groupsDone(p)}/${activeGroups.length}` : '' }}
+                  Grup FB {{ groupsDone(p) }}/{{ groupTargets(p).length }}
                 </button>
                 <template v-if="!['published', 'cancelled', 'processing'].includes(p.status)">
                   <button
@@ -192,7 +199,7 @@ onMounted(async () => {
                   >
                     Bagikan
                   </button>
-                  <button v-else class="outline small" @click="openPlatform(p)">Buka</button>
+                  <button v-else-if="p.platform !== 'facebook_group'" class="outline small" @click="openPlatform(p)">Buka</button>
                   <button class="primary small" @click="setStatus(p, 'published', 'Ditandai selesai.')">Selesai</button>
                   <button class="outline small" @click="setStatus(p, 'cancelled', 'Jadwal dibatalkan.')">Batal</button>
                 </template>
@@ -217,7 +224,7 @@ onMounted(async () => {
     <GroupShareModal
       v-if="groupPost"
       :post="groupPost"
-      :groups="activeGroups"
+      :groups="groups"
       @close="groupPost = null"
       @changed="groupPost = null; load()"
     />

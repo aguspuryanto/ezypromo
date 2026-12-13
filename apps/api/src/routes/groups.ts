@@ -1,8 +1,9 @@
-import { GROUP_BULK_IMPORT_MAX, defaultFacebookGroupName, normalizeFacebookGroupUrl } from '@ezypromo/shared'
+import { GROUP_BULK_IMPORT_MAX, defaultFacebookGroupName, normalizeFacebookGroupUrl, normalizeTags } from '@ezypromo/shared'
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
+import { getGroupSettings } from '../lib/groupSchedule'
 import { check, supabase } from '../lib/supabase'
 import { requireAuth, type AppEnv } from '../middleware/auth'
 
@@ -24,9 +25,15 @@ const groupUrl = z
     return url
   })
 
+const tagsInput = z
+  .array(z.string().max(100))
+  .max(20)
+  .transform((tags) => normalizeTags(tags))
+
 const createInput = z.object({
   name: z.string().trim().min(1, 'Nama grup wajib diisi').max(200),
   url: groupUrl,
+  tags: tagsInput.default([]),
 })
 
 const bulkInput = z.object({
@@ -34,6 +41,13 @@ const bulkInput = z.object({
     .array(z.string().max(500))
     .min(1, 'Tempel minimal satu URL grup')
     .max(GROUP_BULK_IMPORT_MAX, `Maksimal ${GROUP_BULK_IMPORT_MAX} URL per impor`),
+  /** Label yang diberikan ke semua grup hasil impor ini. */
+  tags: tagsInput.default([]),
+})
+
+const settingsInput = z.object({
+  group_daily_limit: z.number().int().min(1).max(50),
+  group_repeat_days: z.number().int().min(1).max(30),
 })
 
 const patchInput = z
@@ -41,10 +55,11 @@ const patchInput = z
     name: z.string().trim().min(1).max(200).optional(),
     url: groupUrl.optional(),
     active: z.boolean().optional(),
+    tags: tagsInput.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Tidak ada perubahan')
 
-const GROUP_SELECT = 'id, name, url, active, created_at'
+const GROUP_SELECT = 'id, name, url, active, tags, created_at'
 
 function duplicateGuard(error: { code?: string; message: string } | null) {
   if (error?.code === '23505') throw new HTTPException(409, { message: 'Grup dengan URL ini sudah ada.' })
@@ -65,6 +80,20 @@ export const groups = new Hono<AppEnv>()
     return c.json(data)
   })
 
+  /** Pengaturan rotasi grup (batas per hari, jeda per grup per kampanye). */
+  .get('/settings', async (c) => c.json(await getGroupSettings(c.get('userId'))))
+
+  .put('/settings', zValidator('json', settingsInput), async (c) => {
+    const data = check(
+      await supabase
+        .from('user_settings')
+        .upsert({ owner_id: c.get('userId'), ...c.req.valid('json') })
+        .select('group_daily_limit, group_repeat_days')
+        .single(),
+    )
+    return c.json(data)
+  })
+
   .post('/', zValidator('json', createInput), async (c) => {
     const { data, error } = await supabase
       .from('facebook_groups')
@@ -81,6 +110,7 @@ export const groups = new Hono<AppEnv>()
    */
   .post('/bulk', zValidator('json', bulkInput), async (c) => {
     const userId = c.get('userId')
+    const { tags } = c.req.valid('json')
     const invalid: string[] = []
     const unique = new Set<string>()
     for (const raw of c.req.valid('json').urls) {
@@ -96,7 +126,7 @@ export const groups = new Hono<AppEnv>()
         await supabase
           .from('facebook_groups')
           .upsert(
-            [...unique].map((url) => ({ owner_id: userId, url, name: defaultFacebookGroupName(url) })),
+            [...unique].map((url) => ({ owner_id: userId, url, name: defaultFacebookGroupName(url), tags })),
             { onConflict: 'owner_id,url', ignoreDuplicates: true },
           )
           .select('id'),

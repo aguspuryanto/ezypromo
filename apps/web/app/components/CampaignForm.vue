@@ -8,6 +8,8 @@ import {
   PROPERTY_TYPES,
   PROPERTY_TYPE_LABEL,
   buildCaption,
+  groupMatchesTags,
+  normalizeTags,
   formatRupiah,
   parseNumber,
   priceInWords,
@@ -15,6 +17,7 @@ import {
   type Campaign,
   type CaptionCampaign,
   type Certificate,
+  type FacebookGroup,
   type Platform,
   type PropertyType,
 } from '@ezypromo/shared'
@@ -44,6 +47,23 @@ const form = reactive({
   listing_label: c?.listing_label ?? '',
   listing_url: c?.listing_url ?? '',
   hashtags: c?.hashtags ?? '',
+  group_tags: [...(c?.group_tags ?? [])] as string[],
+})
+
+/** Grup Facebook pengguna, untuk memilih label sasaran kampanye. */
+const groups = ref<FacebookGroup[]>([])
+const groupTagOptions = computed(() =>
+  normalizeTags([...groups.value.flatMap((g) => g.tags ?? []), ...form.group_tags]).sort((a, b) => a.localeCompare(b)),
+)
+const matchingGroups = computed(
+  () => groups.value.filter((g) => g.active && groupMatchesTags(g.tags ?? [], form.group_tags)).length,
+)
+onMounted(async () => {
+  try {
+    groups.value = await api<FacebookGroup[]>('/groups')
+  } catch {
+    // Tidak kritis: form tetap bisa disimpan tanpa daftar label.
+  }
 })
 
 const priceIdr = computed(() => {
@@ -78,6 +98,7 @@ const payload = computed(() => ({
   listing_label: form.listing_label || null,
   listing_url: form.listing_url || null,
   hashtags: form.hashtags || null,
+  group_tags: form.group_tags,
 }))
 
 const previewPlatform = ref<Platform>('facebook')
@@ -253,6 +274,26 @@ function fillExample() {
             </div>
           </div>
           <small class="muted">Link listing hanya dicantumkan di Facebook/Instagram, tidak di OLX/Rumah123.</small>
+        </fieldset>
+
+        <fieldset>
+          <legend>Grup Facebook sasaran</legend>
+          <div v-if="groupTagOptions.length" class="checks">
+            <label v-for="t in groupTagOptions" :key="t">
+              <input v-model="form.group_tags" type="checkbox" :value="t" /> {{ t }}
+            </label>
+          </div>
+          <small class="muted">
+            <template v-if="!groups.length">Belum ada grup. Tambahkan grup dan labelnya di Integrasi Platform.</template>
+            <template v-else-if="!groupTagOptions.length">
+              Grup belum diberi label; kampanye ini memakai semua grup aktif. Beri label di Integrasi Platform untuk
+              menyasar wilayah/jenis tertentu.
+            </template>
+            <template v-else>
+              {{ form.group_tags.length ? `Hanya grup berlabel ${form.group_tags.join(' / ')}` : 'Tidak ada label dipilih: semua grup aktif' }}
+              — {{ matchingGroups }} grup aktif cocok. Berlaku saat jadwal dibuat ulang.
+            </template>
+          </small>
         </fieldset>
       </form>
 
